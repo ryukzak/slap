@@ -38,9 +38,11 @@ type Config struct {
 	// Name identifies this SLAP instance (e.g. "csa.2026.2") and is shown in
 	// the page header so several courses can be told apart. When unset,
 	// DefaultName applies — read it through GetName.
-	Name                     string      `yaml:"name"`
-	Tasks                    []Task      `yaml:"tasks"`
-	TeacherIDs               []string    `yaml:"teacher_ids"`
+	Name  string `yaml:"name"`
+	Tasks []Task `yaml:"tasks"`
+	// Teachers lists users who get the teacher role. Read through IsTeacher
+	// and CanCheck.
+	Teachers                 []Teacher   `yaml:"teachers"`
 	TitleMaxLen              int         `yaml:"title_max_len"`
 	DefaultLessonDescription string      `yaml:"default_lesson_description"`
 	ScoreRules               []ScoreRule `yaml:"score_rules"`
@@ -142,13 +144,31 @@ type Task struct {
 	Tags []string `yaml:"tags,omitempty"`
 }
 
-func (c *Config) IsTeacher(userID string) bool {
-	for _, id := range c.TeacherIDs {
-		if id == userID {
-			return true
+// Teacher is a user with the teacher role. Tasks is a white list of tasks
+// they check; empty means every task.
+type Teacher struct {
+	ID    string           `yaml:"id"`
+	Tasks []storage.TaskID `yaml:"tasks,omitempty"`
+}
+
+func (c *Config) GetTeacher(userID string) *Teacher {
+	for i := range c.Teachers {
+		if c.Teachers[i].ID == userID {
+			return &c.Teachers[i]
 		}
 	}
-	return false
+	return nil
+}
+
+// CanCheck reports whether the teacher may review taskID: leave a check on
+// it and have students register it to the teacher's lessons.
+func (c *Config) CanCheck(teacherID string, taskID storage.TaskID) bool {
+	t := c.GetTeacher(teacherID)
+	return t == nil || len(t.Tasks) == 0 || slices.Contains(t.Tasks, taskID)
+}
+
+func (c *Config) IsTeacher(userID string) bool {
+	return c.GetTeacher(userID) != nil
 }
 
 // IsAllowedTag reports whether name is in this task's configured tag
@@ -259,6 +279,14 @@ func LoadConfig(filePath string) (*Config, error) {
 	taskExists := make(map[storage.TaskID]bool)
 	for _, task := range config.Tasks {
 		taskExists[task.ID] = true
+	}
+
+	for _, teacher := range config.Teachers {
+		for _, taskID := range teacher.Tasks {
+			if !taskExists[taskID] {
+				return nil, fmt.Errorf("teacher %s references non-existent task: %s", teacher.ID, taskID)
+			}
+		}
 	}
 
 	if config.VariantsFile != "" {

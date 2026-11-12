@@ -7,7 +7,7 @@
 # short tag-only review remark.
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"], task1.visible unset, task5.visible: true).
+#   (teachers: [{id: "123"}], task1.visible unset, task5.visible: true).
 # Run: hurl --test \
 #   --variable base_url=http://localhost:8080 \
 #   --variable teacher_id=123 \

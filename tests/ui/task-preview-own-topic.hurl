@@ -4,7 +4,7 @@
 # newer, short tag-only review remark such as "Reviewed #approve".
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"]).
+#   (teachers: [{id: "123"}]).
 # Run: hurl --test \
 #   --variable base_url=http://localhost:8080 \
 #   --variable teacher_id=123 \

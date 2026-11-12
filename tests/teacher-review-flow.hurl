@@ -3,7 +3,7 @@
 #        student sees feedback
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"]).
+#   (teachers: [{id: "123"}]).
 # Run: hurl --test \
 #   --variable student_id=$(date +%s) \
 #   --variable teacher_id=123 \
@@ -34,7 +34,7 @@ content: Student solution ready for review
 
 HTTP 303
 
-# Step 3: Sign up teacher (ID must match config teacher_ids)
+# Step 3: Sign up teacher (ID must match config teachers)
 POST {{base_url}}/signup
 [FormParams]
 id: {{teacher_id}}

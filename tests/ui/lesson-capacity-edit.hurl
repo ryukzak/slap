@@ -5,7 +5,7 @@
 #   3. Capacity 0 means unlimited.
 #   4. A negative capacity is rejected; non-teachers cannot change it.
 #
-# Prerequisites: server running with default config (teacher_ids: ["123"]).
+# Prerequisites: server running with default config (teachers: [{id: "123"}]).
 # Run: hurl --test \
 #   --variable base_url=http://localhost:8080 \
 #   --variable student_id=$(date +%s) \

@@ -1,7 +1,7 @@
 # UI Test: Score Rules Display
 # Verifies the score rules table renders correctly on student profile
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"], score_rules configured).
+#   (teachers: [{id: "123"}], score_rules configured).
 # Run: hurl --test \
 #   --variable student_id=$(date +%s) \
 #   --variable teacher_id=123 \

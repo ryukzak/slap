@@ -3,7 +3,7 @@
 # description, review counts) when a task is registered to a lesson.
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"]).
+#   (teachers: [{id: "123"}]).
 # Run: hurl --test \
 #   --variable student_id=$(date +%s) \
 #   --variable teacher_id=123 \

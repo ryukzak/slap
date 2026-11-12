@@ -286,6 +286,14 @@
 {{ end }}
 {{ end }}
 {{ if and .SessionIsTeacher .IsTeacher }}
+<section class="mb-8">
+  <div class="text-xs text-gray-500 mb-2">
+    // checks tasks
+  </div>
+  <p class="text-xs text-gray-300">
+  {{ range $i, $t := .CheckableTasks }}{{ if $i }}, {{ end }}{{ $t.Title }}{{ else }}all tasks{{ end }}
+  </p>
+</section>
 <section class="mb-8" id="checked-tasks">
   <div class="text-xs text-gray-500 mb-2">
     // checked tasks ({{ len .CheckedTasks }})

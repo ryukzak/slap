@@ -3,7 +3,7 @@
 #        profile, student cannot create lessons, teacher can view any profile
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"]).
+#   (teachers: [{id: "123"}]).
 # Run: hurl --test \
 #   --variable student_a_id=$(date +%s)4 \
 #   --variable student_b_id=$(date +%s)5 \

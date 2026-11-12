@@ -5,10 +5,18 @@
 # Omit for the "slap" default.
 name: "slap.dev"
 
-# Teacher IDs - users with these GUIDs get teacher role
-teacher_ids:
-  - "123"
-  - "12345"
+# Teachers - users with these IDs get teacher role. `tasks` is an optional
+# white list of tasks the teacher checks (leave a review, have students
+# register the task to their lessons); omit it for every task.
+# 12345's list is used by teacher-task-access.hurl.
+teachers:
+  - id: "123"
+  - id: "12345"
+    tasks:
+      - "task1"
+      - "task3"
+      - "task4"
+      - "task5"
 
 # Per-student task variants: a `;`-separated CSV whose header is
 # `id;<task-id>;...` and whose rows are `<student-id>;<variant>;...`.

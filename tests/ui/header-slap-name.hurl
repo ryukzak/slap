@@ -4,7 +4,7 @@
 # anonymous visitors and inside authenticated pages.
 #
 # Prerequisites: server running with default config (name: "slap.dev",
-#   teacher_ids: ["123"]).
+#   teachers: [{id: "123"}]).
 # Run: hurl --test \
 #   --variable base_url=http://localhost:8080 \
 #   --variable teacher_id=123 \

@@ -50,6 +50,9 @@ type User struct {
 	// teacher views a teacher.
 	CheckedTasks []CheckedTaskEntry
 	CheckedTask  storage.TaskID
+	// CheckableTasks is this profile's teacher's task white list; nil when
+	// they check every task or a non-teacher views the page.
+	CheckableTasks []config.Task
 }
 
 var JwtAuth *auth.JWTConfig

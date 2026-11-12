@@ -478,6 +478,14 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 			log.Printf("Error listing checked tasks for teacher %s: %v", profileUserID, err)
 		}
 	}
+	var checkableTasks []config.Task
+	if t := AppConfig.GetTeacher(profileUserID); sessionUser.IsTeacher && t != nil && len(t.Tasks) > 0 {
+		for _, task := range AppConfig.Tasks {
+			if AppConfig.CanCheck(profileUserID, task.ID) {
+				checkableTasks = append(checkableTasks, task)
+			}
+		}
+	}
 
 	user = User{
 		Username:                 dbUser.Username,
@@ -505,6 +513,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		Notes:                    dbUser.Notes,
 		CheckedTasks:             checkedTasks,
 		CheckedTask:              checkedTask,
+		CheckableTasks:           checkableTasks,
 	}
 
 	// Load lessons for all users
@@ -783,12 +792,12 @@ func UserListHandler(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 
-	// Compute per-task aggregate stats (students only).
+	// Compute per-task aggregate stats (students only, teachers excluded).
 	studentCount := 0
 	taskStats := make(map[storage.TaskID]TaskStats)
 	scoreValues := make(map[storage.TaskID][]int)
 	for _, row := range rows {
-		if !row.IsStudent {
+		if !row.IsStudent || row.IsTeacher || AppConfig.IsTeacher(string(row.ID)) {
 			continue
 		}
 		studentCount++
