@@ -21,6 +21,8 @@ make build && ./slap                                   # local build
 SLAP_JWT_SECRET=$(openssl rand -hex 32) go run main.go # no build
 ```
 
+Images on [Docker Hub](https://hub.docker.com/r/ryukzak/slap): `ryukzak/slap:X.Y.Z` for [releases](https://github.com/ryukzak/slap/releases), `latest` for the current master.
+
 ## Configuration
 
 Config file: `conf/config.yaml` (override with `-config` or `SLAP_CONF`). See it for a full example, including `score_rules`.

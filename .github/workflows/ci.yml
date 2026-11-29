@@ -94,7 +94,7 @@ jobs:
 
   build-image:
     name: Build Image (${{ matrix.platform }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -153,7 +153,7 @@ jobs:
   publish:
     name: Publish Docker Image
     needs: [build-image, lint-go, lint-templates, test-unit, test-integration]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
     runs-on: ubuntu-latest
     steps:
       - name: Download digests
@@ -178,7 +178,8 @@ jobs:
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/slap
           tags: |
-            type=raw,value=latest
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
             type=sha,prefix=,format=short
 
       - name: Create and push manifest
@@ -199,3 +200,21 @@ jobs:
           curl -X POST -H "Content-Type: application/json" --fail-with-body \
             -d '{"task": "slap", "secret": "${{ secrets.DEPLOY_WEBHOOK }}", "async":true}' \
             https://updater.edu.swampbuds.me/update
+
+  # use `script/release.sh <version>` to trigger it
+  release:
+    name: Draft GitHub Release
+    needs: publish
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          draft: true
+          generate_release_notes: true
+          body: |
+            Docker image: `ryukzak/slap:${{ github.ref_name }}`
