@@ -3,7 +3,7 @@
 # student has done either.
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"]).
+#   (teachers: [{id: "123"}]).
 
 # Step 1: Sign in as teacher, then sign up a student
 

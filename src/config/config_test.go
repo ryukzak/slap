@@ -317,3 +317,47 @@ score_rules:
 		})
 	}
 }
+
+func TestCanCheck(t *testing.T) {
+	c := Config{Teachers: []Teacher{
+		{ID: "all"},
+		{ID: "limited", Tasks: []string{"t1"}},
+	}}
+	tests := []struct {
+		teacher, task string
+		want          bool
+	}{
+		{"all", "t1", true},
+		{"limited", "t1", true},
+		{"limited", "t2", false},
+	}
+	for _, tt := range tests {
+		if got := c.CanCheck(tt.teacher, tt.task); got != tt.want {
+			t.Errorf("CanCheck(%q, %q) = %v, want %v", tt.teacher, tt.task, got, tt.want)
+		}
+	}
+}
+
+func TestLoadConfig_Teachers(t *testing.T) {
+	base := "tasks:\n  - id: t1\n    title: T1\n"
+	tests := []struct {
+		name, extra, wantErr string
+	}{
+		{"valid", "teachers:\n  - id: \"123\"\n  - id: \"456\"\n    tasks: [t1]\n", ""},
+		{"unknown task", "teachers:\n  - id: \"123\"\n    tasks: [nope]\n", "non-existent task"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := LoadConfig(writeTempConfig(t, base+tt.extra))
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("error = %v, want containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}

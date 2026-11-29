@@ -7,7 +7,7 @@
 #   2. The register POST is rejected with a "waiting period" error.
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"], task1 waiting_period_hours: 24).
+#   (teachers: [{id: "123"}], task1 waiting_period_hours: 24).
 # Run: hurl --test \
 #   --variable student_id=$(date +%s) \
 #   --variable teacher_id=123 \

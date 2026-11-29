@@ -32,7 +32,7 @@ func setupSessionTest(t *testing.T, users ...*storage.UserData) {
 	}
 	DB = db
 	JwtAuth = auth.NewJWTConfig([]byte("test_secret"), time.Hour)
-	AppConfig = &config.Config{TeacherIDs: []string{"100"}}
+	AppConfig = &config.Config{Teachers: []config.Teacher{{ID: "100"}}}
 }
 
 func TestOptionalUserSessionTeacherFromConfig(t *testing.T) {

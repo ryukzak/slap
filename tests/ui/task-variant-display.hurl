@@ -6,7 +6,7 @@
 #      (next to submitted/registered) to the teacher.
 #   3. A student without an assigned variant sees no variant section.
 #
-# Prerequisites: server running with default config (teacher_ids: ["123"],
+# Prerequisites: server running with default config (teachers: [{id: "123"}],
 # variants_file: variants.csv).
 # Run: hurl --test \
 #   --variable base_url=http://localhost:8080 \

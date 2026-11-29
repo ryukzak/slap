@@ -3,7 +3,7 @@
 #        authenticated user sees the full lesson page.
 #
 # Prerequisites: server running against a fresh DB with default config
-#   (teacher_ids: ["123"]).
+#   (teachers: [{id: "123"}]).
 
 # Step 1: Sign in as teacher and create a lesson
 POST {{base_url}}/signin

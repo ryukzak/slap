@@ -206,7 +206,7 @@ func printStartupInfo(configPath string) {
 	log.Println("=== Config ===")
 	log.Printf("name=%s", appConfig.GetName())
 	log.Printf("tasks=%d", len(appConfig.Tasks))
-	log.Printf("teacher_ids=%d", len(appConfig.TeacherIDs))
+	log.Printf("teachers=%d", len(appConfig.Teachers))
 	log.Printf("title_max_len=%d", appConfig.TitleMaxLen)
 	log.Printf("score_rules=%d", len(appConfig.ScoreRules))
 }
