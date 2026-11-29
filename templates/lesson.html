@@ -1,13 +1,10 @@
 {{define "title"}}Lesson - {{ formatDateTime .Lesson.DateTime }}{{end}}
 {{define "header"}}
-<span class="text-gray-500 hidden sm:inline">·</span>
-<span class="whitespace-nowrap">//&nbsp;@{{.Lesson.TeacherName}}</span>
-<span class="text-gray-500 hidden sm:inline">·</span>
-<span>//&nbsp;lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
+<span class="text-blue-300 whitespace-nowrap">/@{{.Lesson.TeacherName}}</span>
+<span class="text-blue-300">/lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
 {{end}}
 {{define "footer_nav"}}
 {{ if .SessionIsTeacher }}
-<span class="text-gray-500 hidden sm:inline">·</span>
 <button class="text-blue-400 hover:text-blue-300 text-xs"
         type="button"
         data-action="open-prompter">
@@ -15,7 +12,6 @@
 </button>
 {{ end }}
 {{ if eq .Lesson.TeacherID .SessionUserID }}
-<span class="text-gray-500 hidden sm:inline">·</span>
 <button class="text-red-400 hover:text-red-300 text-xs"
         type="button"
         data-action="delete-lesson"
@@ -24,7 +20,6 @@
   [delete]
 </button>
 {{ end }}
-<span class="text-gray-500 hidden sm:inline">·</span>
 <a class="text-blue-400 hover:text-blue-300" href="/logout">[logout]</a>
 {{end}}
 {{define "content"}}

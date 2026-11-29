@@ -574,3 +574,8 @@ html[data-theme] .score-rule-effect-gray {
 html[data-theme="light"] .markdown pre {
   border: 1px solid var(--slap-border-default);
 }
+
+/* Header nav: keep each link on one line, wrap between links */
+.slap-nav > * {
+  white-space: nowrap;
+}

@@ -28,7 +28,7 @@ Cookie: user_data={{student_token}}
 
 HTTP 200
 [Asserts]
-body contains "//&nbsp;settings"
+body contains ">/settings</span>"
 body contains "Settings Student"
 
 # Step 3: Change display name
@@ -125,4 +125,4 @@ Cookie: user_data={{fresh_token}}
 
 HTTP 200
 [Asserts]
-body contains "//&nbsp;dashboard"
+body contains ">/dashboard</span>"

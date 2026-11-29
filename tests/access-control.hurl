@@ -105,7 +105,7 @@ Cookie: user_data={{student_a_token}}
 
 HTTP 200
 [Asserts]
-body contains "//&nbsp;dashboard"
+body contains ">/dashboard</span>"
 
 # Rule 8: Teacher can view student A's profile
 GET {{base_url}}/user/{{student_a_id}}

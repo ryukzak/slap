@@ -46,12 +46,12 @@ Inside `<section>` content, use a `<div>` with `text-xs text-gray-500 mb-2` and 
 </div>
 ```
 
-### Page Header Breadcrumb
+### Page Header Prompt
 
-The top bar follows: `SLAP · // page-name` on the left, nav links on the right.
+The top bar is a shell prompt `username@slap-name:~/page$` on the left (`#` for teachers), nav links on the right. A second line shows roles, version, uptime and `[github]`.
 
-- `{{define "header"}}` — adds `· // page-name` (e.g. `// lessons`, `// task: title`)
-- `{{define "footer_nav"}}` — adds nav links (`[back]`, `[logout]`, `[delete]`)
+- `{{define "header"}}` — adds path segments, one `<span class="text-blue-300">/segment</span>` each (e.g. `/students`, `/student:&nbsp;bob` + `/task:&nbsp;title`)
+- `{{define "footer_nav"}}` — adds nav links (`[back]`, `[logout]`, `[delete]`), no `·` separators
 
 All nav links use ghost button style. No IDs or raw data in the header.
 

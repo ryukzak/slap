@@ -250,6 +250,10 @@ run_test tests/ui/teacher-checked-tasks.hurl \
 run_test tests/ui/teacher-task-access.hurl \
     --variable "student_id=${TIMESTAMP}52"
 
+run_test tests/ui/header-prompt.hurl \
+    --variable "student_id=${TIMESTAMP}53" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"
