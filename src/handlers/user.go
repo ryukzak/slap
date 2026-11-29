@@ -783,12 +783,12 @@ func UserListHandler(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 
-	// Compute per-task aggregate stats (students only).
+	// Compute per-task aggregate stats (students only, teachers excluded).
 	studentCount := 0
 	taskStats := make(map[storage.TaskID]TaskStats)
 	scoreValues := make(map[storage.TaskID][]int)
 	for _, row := range rows {
-		if !row.IsStudent {
+		if !row.IsStudent || row.IsTeacher || AppConfig.IsTeacher(string(row.ID)) {
 			continue
 		}
 		studentCount++
