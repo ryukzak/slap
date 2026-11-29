@@ -4,111 +4,83 @@
 [![Docker Pulls](https://img.shields.io/docker/pulls/ryukzak/slap)](https://hub.docker.com/r/ryukzak/slap)
 [![Docker Image Version](https://img.shields.io/docker/v/ryukzak/slap?label=docker)](https://hub.docker.com/r/ryukzak/slap)
 
-Student Lesson & Attempts Platform. A lightweight queue and task management system for university courses with multiple teachers.
+Student Lesson & Attempts Platform: a lightweight queue and task tracker for university courses with several teachers.
 
-## What it does
+- **Students** submit task solutions, register for lessons, and defend their work in a queue.
+- **Teachers** schedule lessons, review the queue one by one, leave feedback and scores, and track progress on `/users` (activity timeline, course heatmap, per-task stats, students table, CSV export) and `/teachers` (per-teacher stats, score log).
 
-**Students** submit task solutions, register for lessons, and defend their work in a queued review session.
-
-**Teachers** schedule lessons, review queued submissions one by one, leave feedback or scores, and track progress across all students.
-
-**Teacher dashboard** (`/users`) provides a day-by-day activity timeline, a course-wide per-task activity heatmap (one row per task, one cell per week spanning the whole course), per-task statistics with visual bars, a students table with scores and statuses, and CSV export. The teacher directory (`/teachers`) adds per-teacher stats and a recent-scores log.
-
-Under the hood: embedded BoltDB (no external database), JWT authentication, Markdown rendering, self-hosted static assets.
+Embedded BoltDB (no external database), JWT auth, Markdown everywhere, self-hosted static assets.
 
 ## Quick Start
 
-### Docker (recommended)
-
 ```sh
-docker compose up
-```
-
-The app will be available at http://localhost:8080.
-
-### Local
-
-```sh
-make build
-./slap
-```
-
-Or directly:
-
-```sh
-SLAP_JWT_SECRET=$(openssl rand -hex 32) go run main.go
+docker compose up                                      # http://localhost:8080
+make build && ./slap                                   # local build
+SLAP_JWT_SECRET=$(openssl rand -hex 32) go run main.go # no build
 ```
 
 ## Configuration
 
-### Config file
-
-Default path: `conf/config.yaml` (override with `-config` flag or `SLAP_CONF` env var).
+Config file: `conf/config.yaml` (override with `-config` or `SLAP_CONF`). See it for a full example, including `score_rules`.
 
 ```yaml
 name: "csa.2026.2"
-
 teachers:
   - id: "123"
   - id: "456"
     tasks: ["task1", "task2"]
-
 default_lesson_description: |
   ## Agenda
-
-  ## Notes
-
 variants_file: assigned-vars.csv
-
 report_token: "<output of: openssl rand -hex 32>"
-
 tasks:
   - id: "task1"
     title: "Lab 1"
     description: |
       # Task description (Markdown)
     visible: true
-    tags:
-      - "approve"
+    tags: ["approve"]
 ```
 
-- **name** — instance name shown in the page header (e.g. a course code such as `csa.2026.2`), so instances for different courses can be told apart; defaults to `slap`
-- **teachers** — users signing up with a matching `id` get the teacher role
-  - **tasks** — optional white list of tasks this teacher checks; omit it for every task. A teacher can't leave a review (or score) on a task outside their list, and students can't register such a task to that teacher's lessons. Teachers see the list on that teacher's profile page. Every task must exist.
-- **tasks** — task list available to all students
-  - **visible** — when `true`, students see a short excerpt and tags of other students' submissions for this task on a shared lesson page (not just their own), so they can spot duplicate topics before the lesson; defaults to `false`. Full content stays restricted to the author and teachers.
-  - **tags** — this task's allow-list of tag names shown on the lesson page. Only a teacher can tag a task record, by writing `#tag` (and remove one with `-#tag`) anywhere in a review — a student writing `#tag` in their own submission has no effect. The task page always shows every active tag, but the lesson page only shows tags listed here — so a tag can be used freely and "promoted" to the lesson page later just by adding it to this task's list. Scoped per task, so a tag meant for one task (e.g. a group tag on a presentation task) can't unexpectedly show up as "allowed" on another task's lesson-page rows.
-- **variants_file** — optional `;`-separated CSV assigning each student a variant per task. The first row is `id;<task-id>;<task-id>;...`, every other row is `<student-id>;<variant>;...`; an empty cell means no variant for that task. A relative path is resolved against the config file's directory, and the file is read once at startup. The variant is shown on the student's task page and in the student's queue row details on the lesson page (to teachers and the student only). Every task column must name a configured task, and a student may appear only once.
-- **report_token** — optional secret that lets a script fetch the students CSV report (`/users/csv`) by sending `Authorization: Bearer <token>` instead of signing in as a teacher, e.g. to [sync it into a Google Sheet](#syncing-the-report-to-google-sheets). Must be at least 32 characters; generate one with `openssl rand -hex 32`. Anyone holding it can read every student's scores, so keep it out of version control and rotate it by changing the value and restarting. When unset, the report is teacher-only.
-- **default_lesson_description** — pre-filled text when creating a new lesson; once a teacher has created a lesson, their browser remembers the last 5 descriptions used, pre-fills the latest and offers all of them (plus this default) as presets
-- **course_start** / **course_end** — optional; when both are set, they bound the shared time scale used by the activity timeline on a student's profile page (every student's timeline is then plotted on the same window, so positions are directly comparable across students) and by the teacher dashboard's course activity heatmap (its weekly columns then span this window instead of the earliest-to-latest record seen). When unset, both fall back to the earliest-to-latest task activity actually recorded.
-- **token_duration_hours** — how many hours a signed-in session (JWT + cookie) stays valid before requiring sign-in again; defaults to `24`. Must be positive.
-- **lesson_duration_minutes** — length of a lesson, used as the end time of the event in the lesson's `[add to calendar]` (`.ics`) file; defaults to `90`. Must be positive.
-- **lesson_check_window_before_hours** / **lesson_check_window_after_hours** — how far before and after a lesson's scheduled start a check left from the *task page* still counts as that lesson's work, provided the acting teacher owns the lesson; default to `1` and `6`. Outside that window the check is treated as taken outside the lesson: the registration is dropped first, so the lesson neither keeps the student queued nor is credited with the check. Reviews submitted from the lesson page itself always belong to that lesson and ignore the window, so setting both to `0` effectively requires the lesson page for a lesson check. Must not be negative.
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `name` | `slap` | Instance name in the page header, to tell courses apart. |
+| `teachers[].id` | — | Users signing up with this ID get the teacher role (re-checked on every sign-in). |
+| `teachers[].tasks` | all tasks | Tasks this teacher may check. Outside the list they can't review, and students can't register the task to their lessons. |
+| `tasks[].visible` | `false` | Students see an excerpt and tags of other students' submissions on a shared lesson page (to spot duplicate topics). |
+| `tasks[].tags` | — | Tags shown on the lesson page for this task. Other tags still work, just only on the task page. |
+| `tasks[].waiting_period_hours` | `24` | Hours after a teacher review before the task can be registered again; `0` disables. |
+| `variants_file` | — | `;`-separated CSV: header `id;<task-id>;...`, rows `<student-id>;<variant>;...`. Path relative to the config; read at startup. |
+| `report_token` | — | ≥32 chars. Lets scripts fetch `/users/csv` with `Authorization: Bearer <token>`. Exposes all scores — keep it secret. |
+| `default_lesson_description` | — | Preset for the "add lesson" form (the browser also remembers the last 5 used). |
+| `course_start` / `course_end` | activity range | Fixed time window for student timelines and the course heatmap. |
+| `token_duration_hours` | `24` | Session lifetime. |
+| `lesson_duration_minutes` | `90` | Event length in the lesson `.ics` file. |
+| `lesson_check_window_before_hours` / `_after_hours` | `1` / `6` | Window around a lesson start in which a task-page check by the lesson's teacher still counts for the lesson. `0`/`0` = only lesson-page checks count. |
+| `score_rules` | — | Bonus/penalty rules (`task_ids`, `condition`, `effect`), see `conf/config.yaml`. |
+
+Tags: a teacher adds `#tag` / removes `-#tag` in a review text; `#tag` in a student's submission is just text.
 
 ### Environment variables
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `SLAP_JWT_SECRET` | yes | — | Secret key for signing session tokens; at least 32 characters, e.g. the output of `openssl rand -hex 32`. Changing it signs everyone out |
-| `SLAP_PORT` | no | `8080` | HTTP port (also `-port` flag) |
-| `SLAP_CONF` | no | `conf/config.yaml` | Config file path (also `-config` flag) |
-| `SLAP_DB` | no | `tmp/slap.db` | BoltDB database file path |
-| `SLAP_TZ` | no | `Europe/Moscow` | Primary timezone for date display |
-| `SLAP_SECURE_COOKIES` | no | `false` | Set to `true` for HTTPS deployments |
-| `SLAP_POSTHOG_KEY` | no | built-in | PostHog analytics API key |
-| `SLAP_POSTHOG_HOST` | no | `https://eu.i.posthog.com` | PostHog host URL |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SLAP_JWT_SECRET` | **required** | ≥32 chars, e.g. `openssl rand -hex 32`. Changing it signs everyone out. |
+| `SLAP_PORT` | `8080` | HTTP port (also `-port`). |
+| `SLAP_CONF` | `conf/config.yaml` | Config path (also `-config`). |
+| `SLAP_DB` | `tmp/slap.db` | BoltDB file. |
+| `SLAP_TZ` | `Europe/Moscow` | Primary display timezone. |
+| `SLAP_SECURE_COOKIES` | `false` | `true` for HTTPS. |
+| `SLAP_POSTHOG_KEY` | built-in | PostHog API key. |
+| `SLAP_POSTHOG_HOST` | `https://eu.i.posthog.com` | PostHog host. |
 
 ### Syncing the report to Google Sheets
 
-With `report_token` set, a Google Apps Script bound to a spreadsheet can pull `/users/csv` on a schedule. The report has one row per student: ID, name, a score per task, the bonus/penalty total, and `Last Interaction` (the student's latest submission or teacher check, in `SLAP_TZ`). The script runs on Google's servers, so SLAP must be reachable from the internet.
+`/users/csv` has one row per student: ID, name, score per task, bonus/penalty total, `Last Interaction` (latest submission or check, in `SLAP_TZ`). SLAP must be reachable from the internet.
 
-1. Set `report_token` in the config and restart SLAP. Check it works:
-   ```sh
-   curl -H "Authorization: Bearer $TOKEN" https://slap.example.com/users/csv
-   ```
-2. Create a Google Sheet and add a tab named `Students`. The script overwrites this tab on every run, so keep your own notes and formulas on other tabs (look rows up by ID with `XLOOKUP`/`VLOOKUP`).
-3. Open **Extensions → Apps Script** and paste:
+1. Set `report_token`, restart, check: `curl -H "Authorization: Bearer $TOKEN" https://slap.example.com/users/csv`
+2. Create a Google Sheet with a `Students` tab. It is overwritten on every run — keep your own data on other tabs (`XLOOKUP` by ID).
+3. **Extensions → Apps Script**, paste:
    ```js
    function syncSlapReport() {
      const props = PropertiesService.getScriptProperties();
@@ -127,44 +99,35 @@ With `report_token` set, a Google Apps Script bound to a spreadsheet can pull `/
      sheet.getRange(1, rows[0].length + 2).setValue('synced ' + new Date().toISOString());
    }
    ```
-4. In **Project Settings → Script Properties**, add `SLAP_URL` (e.g. `https://slap.example.com`, no trailing slash) and `SLAP_REPORT_TOKEN`. The token stays out of the script code, so sharing the sheet doesn't share it, though sheet editors can still open the script settings.
-5. Click **Run** once and grant the permissions Google asks for (the script reads and writes this spreadsheet and fetches external URLs). No Google Cloud project or service account is needed: the script runs as you.
-6. In **Triggers** (the clock icon), add a trigger: function `syncSlapReport`, event source *Time-driven*, e.g. every hour. Failed runs are emailed to you.
+4. **Project Settings → Script Properties**: add `SLAP_URL` (no trailing slash) and `SLAP_REPORT_TOKEN` (kept out of the code, but sheet editors can see it).
+5. **Run** once and grant permissions. No Cloud project needed — the script runs as you.
+6. **Triggers**: `syncSlapReport`, time-driven, e.g. hourly. Failures are emailed to you.
 
 ## Documentation
 
-- [GUIDE.md](GUIDE.md) — user guide for students and teachers (in Russian)
+- [GUIDE.md](GUIDE.md) — user guide for students and teachers (Russian)
 - [FEATURES.md](FEATURES.md) — use cases and requirements
-- [CONTRIBUTE.md](CONTRIBUTE.md) — contribution guidelines
+- [CONTRIBUTE.md](CONTRIBUTE.md) — contribution rules
 
 ## Development
 
 ```sh
-make format    # format Go and HTML templates
-make lint      # run golangci-lint and djlint
-make test      # run Go unit tests
+make format        # gofmt + djlint
+make lint          # golangci-lint + djlint --lint
+make test          # unit tests
+make test-hurl-ci  # integration tests (build, run hurl, tear down)
 ```
 
-### Integration Tests
-
-Run integration tests (builds server, runs hurl, tears down):
-
-```sh
-make test-hurl-ci
 ```
-
-## Project Structure
-
-```
-conf/           Configuration files (config.yaml)
+conf/        config.yaml
 src/
-  analytics/    PostHog analytics + logging
-  auth/         JWT authentication
-  config/       YAML config loading
-  handlers/     HTTP handlers
-  storage/      BoltDB persistence
-  util/         Template helpers
-static/         CSS, JS, images
-templates/      HTML templates (Go html/template)
-tests/          Hurl integration tests
+  analytics/ PostHog + logging
+  auth/      JWT
+  config/    YAML config
+  handlers/  HTTP handlers
+  storage/   BoltDB
+  util/      template helpers
+static/      CSS, JS, images
+templates/   Go html/template
+tests/       hurl tests
 ```
