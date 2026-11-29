@@ -11,6 +11,8 @@ Student Lesson & Attempts Platform: a lightweight queue and task tracker for uni
 
 Embedded BoltDB (no external database), JWT auth, Markdown everywhere, self-hosted static assets.
 
+> **Status:** under active development, but already used in production: courses of about 300 students, for two semesters so far. Expect config and UI changes between releases.
+
 ## Quick Start
 
 ```sh
