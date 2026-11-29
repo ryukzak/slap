@@ -11,6 +11,8 @@ Student Lesson & Attempts Platform: a lightweight queue and task tracker for uni
 
 Embedded BoltDB (no external database), JWT auth, Markdown everywhere, self-hosted static assets.
 
+> **Status:** under active development, but already used in production: courses of about 300 students, for two semesters so far. Expect config and UI changes between releases.
+
 ## Quick Start
 
 ```sh
@@ -18,6 +20,8 @@ docker compose up                                      # http://localhost:8080
 make build && ./slap                                   # local build
 SLAP_JWT_SECRET=$(openssl rand -hex 32) go run main.go # no build
 ```
+
+Images on [Docker Hub](https://hub.docker.com/r/ryukzak/slap): `ryukzak/slap:X.Y.Z` for [releases](https://github.com/ryukzak/slap/releases), `latest` for the current master.
 
 ## Configuration
 
