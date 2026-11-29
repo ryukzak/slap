@@ -113,7 +113,7 @@ func UserLineHandler(w http.ResponseWriter, r *http.Request) {
 	if dbUser.IsStudent {
 		roleList = append(roleList, "student")
 	}
-	roles := strings.Join(roleList, ":")
+	roles := strings.Join(roleList, ", ")
 
 	t, err := BaseTemplates.Clone()
 	if err != nil {
@@ -122,13 +122,15 @@ func UserLineHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := t.ExecuteTemplate(w, "user_line.html", struct {
-		Username string
-		ID       storage.UserID
-		Roles    string
+		Username  string
+		ID        storage.UserID
+		Roles     string
+		IsTeacher bool
 	}{
-		Username: dbUser.Username,
-		ID:       dbUser.ID,
-		Roles:    roles,
+		Username:  dbUser.Username,
+		ID:        dbUser.ID,
+		Roles:     roles,
+		IsTeacher: AppConfig.IsTeacher(dbUser.ID),
 	}); err != nil {
 		http.Error(w, "Failed to render template", http.StatusInternalServerError)
 		log.Printf("Template execution error: %v", err)

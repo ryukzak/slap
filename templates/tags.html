@@ -1,13 +1,10 @@
 {{define "title"}}Tags - SLAP{{end}}
 {{define "header"}}
-<span class="text-gray-500 hidden sm:inline">·</span>
-<span>//&nbsp;tags</span>
+<span class="text-blue-300">/tags</span>
 {{end}}
 {{define "footer_nav"}}
-<span class="text-gray-500 hidden sm:inline">·</span>
 {{ if .SessionIsTeacher }}
 <a class="text-blue-400 hover:text-blue-300" href="/users">[students]</a>
-<span class="text-gray-500 hidden sm:inline">·</span>
 {{ end }}
 <a class="text-blue-400 hover:text-blue-300" href="/logout">[logout]</a>
 {{end}}

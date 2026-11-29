@@ -2,13 +2,10 @@
 {{define "og_title"}}Lesson · @{{.Lesson.TeacherName}} · {{ formatDateTime .Lesson.DateTime }}{{end}}
 {{define "og_description"}}{{firstLine .Lesson.Description}}{{end}}
 {{define "header"}}
-<span class="text-gray-500 hidden sm:inline">·</span>
-<span class="whitespace-nowrap">//&nbsp;@{{.Lesson.TeacherName}}</span>
-<span class="text-gray-500 hidden sm:inline">·</span>
-<span>//&nbsp;lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
+<span class="text-blue-300 whitespace-nowrap">/@{{.Lesson.TeacherName}}</span>
+<span class="text-blue-300">/lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
 {{end}}
 {{define "footer_nav"}}
-<span class="text-gray-500 hidden sm:inline">·</span>
 <a class="text-blue-400 hover:text-blue-300" href="/">[sign in]</a>
 {{end}}
 {{define "content"}}

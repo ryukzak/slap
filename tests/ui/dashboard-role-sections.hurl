@@ -34,7 +34,7 @@ Cookie: user_data={{teacher_token}}
 
 HTTP 200
 [Asserts]
-body contains "//&nbsp;dashboard"
+body contains ">/dashboard</span>"
 body contains "// add lesson"
 body contains "id=\"lesson-description\""
 body contains "name=\"date\""
