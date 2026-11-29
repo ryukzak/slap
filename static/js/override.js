@@ -88,27 +88,35 @@ document.addEventListener("click", function (e) {
   }
 });
 
-// Recently used lesson descriptions, newest first, kept in localStorage so
-// the "add lesson" form can offer them as presets.
+// Recently used lesson descriptions with their start time ({description,
+// time}), newest first, kept in localStorage so the "add lesson" form can
+// offer them as presets.
 var RECENT_LESSON_DESCRIPTIONS_KEY = "slap-lesson-descriptions";
 var RECENT_LESSON_DESCRIPTIONS_MAX = 5;
 
 function loadRecentLessonDescriptions() {
   try {
     var list = JSON.parse(localStorage.getItem(RECENT_LESSON_DESCRIPTIONS_KEY));
-    if (Array.isArray(list)) return list.filter(function (d) { return typeof d === "string" && d.trim(); });
+    if (Array.isArray(list)) {
+      return list.map(function (e) {
+        // earlier versions stored bare description strings
+        return typeof e === "string" ? { description: e, time: "" } : e;
+      }).filter(function (e) {
+        return e && typeof e.description === "string" && e.description.trim();
+      });
+    }
     // migrate the single description remembered by earlier versions
     var last = localStorage.getItem("slap-lesson-description");
-    return last && last.trim() ? [last] : [];
+    return last && last.trim() ? [{ description: last, time: "" }] : [];
   } catch (e) {
     return [];
   }
 }
 
-function saveRecentLessonDescription(description) {
+function saveRecentLessonDescription(description, time) {
   if (!description.trim()) return;
-  var list = loadRecentLessonDescriptions().filter(function (d) { return d !== description; });
-  list.unshift(description);
+  var list = loadRecentLessonDescriptions().filter(function (e) { return e.description !== description; });
+  list.unshift({ description: description, time: time || "" });
   try {
     localStorage.setItem(RECENT_LESSON_DESCRIPTIONS_KEY,
       JSON.stringify(list.slice(0, RECENT_LESSON_DESCRIPTIONS_MAX)));
@@ -121,10 +129,10 @@ function lessonPresetLabel(description) {
   return line.length > 40 ? line.slice(0, 39) + "…" : line;
 }
 
-function renderLessonPresets(textarea, recent, configDefault) {
+function renderLessonPresets(textarea, timeInput, recent, configDefault) {
   var container = document.getElementById("lesson-presets");
   if (!container || !recent.length) return;
-  function addPreset(label, description) {
+  function addPreset(label, description, time) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "text-blue-400 hover:text-blue-300 text-xs";
@@ -132,14 +140,16 @@ function renderLessonPresets(textarea, recent, configDefault) {
     button.title = description;
     button.addEventListener("click", function () {
       textarea.value = description;
+      if (time && timeInput) timeInput.value = time;
       textarea.focus();
     });
     container.appendChild(button);
   }
-  recent.forEach(function (description) {
-    addPreset(lessonPresetLabel(description), description);
+  recent.forEach(function (e) {
+    addPreset(lessonPresetLabel(e.description), e.description, e.time);
   });
-  if (configDefault.trim() && recent.indexOf(configDefault) === -1) {
+  var isRecent = recent.some(function (e) { return e.description === configDefault; });
+  if (configDefault.trim() && !isRecent) {
     addPreset("default", configDefault);
   }
   container.classList.remove("hidden");
@@ -214,18 +224,22 @@ document.addEventListener("DOMContentLoaded", function () {
     savedTextareas = {};
   });
 
-  // Remember the last few descriptions used to create a lesson: prefill the
-  // "add lesson" form with the latest one (overriding the configured default)
-  // and offer all of them as presets.
+  // Remember the last few descriptions (and start times) used to create a
+  // lesson: prefill the "add lesson" form with the latest one (overriding the
+  // configured default) and offer all of them as presets.
   var lessonDescription = document.getElementById("lesson-description");
+  var lessonTime = document.getElementById("lesson-time");
   if (lessonDescription) {
     var configDefault = lessonDescription.defaultValue;
     var recent = loadRecentLessonDescriptions();
-    if (recent.length) lessonDescription.value = recent[0];
-    renderLessonPresets(lessonDescription, recent, configDefault);
+    if (recent.length) {
+      lessonDescription.value = recent[0].description;
+      if (recent[0].time && lessonTime) lessonTime.value = recent[0].time;
+    }
+    renderLessonPresets(lessonDescription, lessonTime, recent, configDefault);
     if (lessonDescription.form) {
       lessonDescription.form.addEventListener("submit", function () {
-        saveRecentLessonDescription(lessonDescription.value);
+        saveRecentLessonDescription(lessonDescription.value, lessonTime && lessonTime.value);
       });
     }
   }
