@@ -94,9 +94,10 @@ Note: changing or resetting a password signs the account out of every session st
 2. Teacher adds a short description of the lesson to set student expectations.
    - The "add lesson" form remembers the last 5 descriptions the teacher used, each with its start
      time (in the browser's local storage). It is pre-filled with the latest one and its time, and a
-     `recent:` row under the field offers all of them as presets — labelled by their first line —
-     plus `[default]` for `default_lesson_description` from the config. Clicking a preset replaces
-     the field content and the time.
+     `recent:` row under the field offers all of them as presets — labelled by their first line and
+     time (the same description at another time is a separate preset) — plus `[default]` for
+     `default_lesson_description` from the config. Clicking a preset replaces the field content and
+     the time.
 3. Student registers for the lesson before it starts — registration is blocked once the lesson begins.
    - The student must have an existing `submit` record for the task they want to register.
    - A per-task waiting period applies: a student cannot re-register a task until a configured

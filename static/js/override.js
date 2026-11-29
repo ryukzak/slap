@@ -115,8 +115,13 @@ function loadRecentLessonDescriptions() {
 
 function saveRecentLessonDescription(description, time) {
   if (!description.trim()) return;
-  var list = loadRecentLessonDescriptions().filter(function (e) { return e.description !== description; });
-  list.unshift({ description: description, time: time || "" });
+  time = time || "";
+  // the same description at another time (e.g. a second group) is a
+  // separate preset
+  var list = loadRecentLessonDescriptions().filter(function (e) {
+    return e.description !== description || (e.time || "") !== time;
+  });
+  list.unshift({ description: description, time: time });
   try {
     localStorage.setItem(RECENT_LESSON_DESCRIPTIONS_KEY,
       JSON.stringify(list.slice(0, RECENT_LESSON_DESCRIPTIONS_MAX)));
@@ -146,7 +151,8 @@ function renderLessonPresets(textarea, timeInput, recent, configDefault) {
     container.appendChild(button);
   }
   recent.forEach(function (e) {
-    addPreset(lessonPresetLabel(e.description), e.description, e.time);
+    var label = lessonPresetLabel(e.description);
+    addPreset(e.time ? label + " " + e.time : label, e.description, e.time);
   });
   var isRecent = recent.some(function (e) { return e.description === configDefault; });
   if (configDefault.trim() && !isRecent) {
