@@ -29,10 +29,10 @@
 ## Releasing (maintainers)
 
 ```sh
-script/release.sh 0.1.0
+script/release.sh minor   # or major, patch, X.Y.Z
 ```
 
-Run it on an up-to-date, clean `master` whose CI is green. It pushes the `X.Y.Z` tag; CI then publishes `ryukzak/slap:X.Y.Z` and drafts a GitHub release with generated notes. Edit the notes (user-facing, breaking changes last) and publish the draft.
+Run it on an up-to-date, clean `master` whose CI is green. It asks for confirmation, then pushes the `X.Y.Z` tag; CI then publishes `ryukzak/slap:X.Y.Z` and drafts a GitHub release with generated notes. Edit the notes (user-facing, breaking changes last) and publish the draft.
 
 ## What gets rejected
 

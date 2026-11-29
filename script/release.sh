@@ -1,61 +1,61 @@
-#!/usr/bin/env bash
-# Tag a release. CI then publishes ryukzak/slap:<version> and drafts a GitHub release.
-set -euo pipefail
+#!/bin/sh
+# Releases slap from a clean, pushed master whose CI is green: asks, then tags
+# and pushes. Saying no changes nothing. The tag starts CI, which publishes
+# ryukzak/slap:<version> and drafts a GitHub release.
+#
+# Usage: script/release.sh <major|minor|patch|X.Y.Z>
+set -eu
 
-if [ "$#" -ne 1 ]; then
-    CURRENT_VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "none")
-    echo "Usage: $0 <new-version>" >&2
-    echo "Example: $0 0.1.0" >&2
-    echo "Current version: $CURRENT_VERSION" >&2
+cd "$(dirname "$0")/.."
+
+die() {
+    echo "$*" >&2
     exit 1
-fi
+}
 
-NEW_VERSION="$1"
+[ $# -eq 1 ] || die "Usage: script/release.sh <major|minor|patch|X.Y.Z>"
 
-if ! [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Error: Invalid version format '$NEW_VERSION'. Expected: X.Y.Z" >&2
-    exit 1
-fi
+git fetch -q --tags origin
 
-if [ "$(git symbolic-ref --short HEAD)" != "master" ]; then
-    echo "Error: You must be on the master branch to release." >&2
-    exit 1
-fi
+# The latest X.Y.Z tag is the version; the build reads it via git describe.
+current=$(git tag --list '[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+current=${current:-0.0.0}
+IFS=. read -r major minor patch <<EOF
+$current
+EOF
 
-if ! git diff-index --quiet HEAD --; then
-    echo "Error: You have uncommitted changes. Please commit or stash them before releasing." >&2
-    exit 1
-fi
+case $1 in
+major) version="$((major + 1)).0.0" ;;
+minor) version="$major.$((minor + 1)).0" ;;
+patch) version="$major.$minor.$((patch + 1))" ;;
+*)
+    echo "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
+        die "Not a version or major, minor, patch: $1"
+    version=$1
+    ;;
+esac
 
-git fetch --tags origin
+[ "$(git branch --show-current)" = master ] || die "Release from master."
+[ -z "$(git status --porcelain --untracked-files=no)" ] || die "Commit or stash your changes first."
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)" ] ||
+    die "master and origin/master differ; pull or push first."
+git rev-parse -q --verify "refs/tags/$version" >/dev/null && die "$version exists."
+git ls-remote --exit-code --tags origin "$version" >/dev/null && die "$version exists on origin."
 
-if [ "$(git rev-list --count --left-only HEAD...@{u})" -gt 0 ]; then
-    echo "Error: You have unpushed commits. Please push them before releasing." >&2
-    exit 1
-fi
-
-if [ "$(git rev-list --count --left-only @{u}...HEAD)" -gt 0 ]; then
-    echo "Error: You have unpulled commits. Please pull them before releasing." >&2
-    exit 1
-fi
-
-if git rev-parse -q --verify "refs/tags/$NEW_VERSION" >/dev/null; then
-    echo "Error: Git tag already exists: $NEW_VERSION" >&2
-    exit 1
-fi
-
-HEAD_SHA=$(git rev-parse HEAD)
-CI_STATUS=$(gh run list --workflow ci.yml --branch master --commit "$HEAD_SHA" \
+head=$(git rev-parse HEAD)
+ci=$(gh run list --workflow ci.yml --branch master --commit "$head" \
     --json status,conclusion --jq '.[0] | "\(.status)/\(.conclusion)"')
-if [ "$CI_STATUS" != "completed/success" ]; then
-    echo "Error: CI for $HEAD_SHA is not green (${CI_STATUS:-no run}). Wait for it or fix master." >&2
-    exit 1
-fi
+[ "$ci" = completed/success ] || die "CI for $head is not green (${ci:-no run}); wait for it or fix master."
 
-echo "Releasing $NEW_VERSION at $(git log -1 --format='%h %s')"
-git tag -a "$NEW_VERSION" -m "Release $NEW_VERSION"
-git push origin "$NEW_VERSION"
+printf "Release %s -> %s at %s: tag and push, starting the release? [y/N] " \
+    "$current" "$version" "$(git log -1 --format='%h %s')"
+read -r answer
+case $answer in
+y | Y) ;;
+*) die "Nothing changed." ;;
+esac
 
-echo "Release $NEW_VERSION tagged. CI builds the image and drafts the release:"
-echo "  https://github.com/ryukzak/slap/actions"
-echo "  https://github.com/ryukzak/slap/releases"
+git tag -a "$version" -m "Release $version"
+git push -q origin "$version"
+echo "Pushed $version. Follow it with: gh run watch"
+echo "Then edit and publish the draft: https://github.com/ryukzak/slap/releases"
