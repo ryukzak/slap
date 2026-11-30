@@ -109,7 +109,7 @@
           <span hx-trigger="load" hx-get="/parts/user-line"></span>
           <a class="slap-name font-bold text-white" href="/">{{slapName}}</a>
           <span class="text-gray-500">:</span>
-          <span class="text-blue-300">~</span>
+          {{block "home" .}}<span class="text-blue-300">~</span>{{end}}
           {{block "header" .}}{{end}}
           <span id="prompt-char" class="text-gray-500 pl-1">$</span>
         </div>

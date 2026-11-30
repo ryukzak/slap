@@ -1,8 +1,12 @@
 {{define "title"}}Lesson - {{ formatDateTime .Lesson.DateTime }}{{end}}
-{{define "header"}}
-{{ if ne .TeacherID .SessionUserID }}
+{{define "home"}}
+{{ if eq .TeacherID .SessionUserID }}
+<span class="text-blue-300">~</span>
+{{ else }}
 <span class="text-blue-300 whitespace-nowrap">/@{{.Lesson.TeacherName}}</span>
 {{ end }}
+{{end}}
+{{define "header"}}
 <span class="text-blue-300">/lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
 {{end}}
 {{define "footer_nav"}}
