@@ -1,7 +1,8 @@
 {{define "title"}}Settings{{end}}
+{{define "home"}}
+<a class="text-blue-300 hover:text-white" href="/user/{{.UserID}}">~</a>
+{{end}}
 {{define "header"}}
-<a class="text-blue-300 hover:text-white whitespace-nowrap"
-   href="/user/{{.UserID}}">/me:&nbsp;{{.Username}}</a>
 <span class="text-blue-300">/settings</span>
 {{end}}
 {{define "content"}}

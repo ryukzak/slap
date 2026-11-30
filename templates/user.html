@@ -1,6 +1,13 @@
 {{ define "title"}}User Profile{{ end }}
+{{ define "home"}}
+{{ if eq .ID .SessionUserID }}
+<span class="text-blue-300">~</span>
+{{ else }}
+<span class="text-blue-300 whitespace-nowrap">/@{{.Username}}</span>
+{{ end }}
+{{end}}
 {{ define "header"}}
-<span class="text-blue-300 whitespace-nowrap">/{{ if eq .ID .SessionUserID }}dashboard{{ else }}{{ if .SessionIsTeacher }}student:&nbsp;{{ end }}{{.Username}}{{ end }}</span>
+{{ if eq .ID .SessionUserID }}<span class="text-blue-300">/dashboard</span>{{ end }}
 {{end}}
 {{define "footer_nav"}}
 {{ if .SessionIsTeacher }}

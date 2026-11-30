@@ -1,8 +1,10 @@
 {{define "title"}}Lesson - {{ formatDateTime .Lesson.DateTime }}{{end}}
 {{define "og_title"}}Lesson · @{{.Lesson.TeacherName}} · {{ formatDateTime .Lesson.DateTime }}{{end}}
 {{define "og_description"}}{{firstLine .Lesson.Description}}{{end}}
-{{define "header"}}
+{{define "home"}}
 <span class="text-blue-300 whitespace-nowrap">/@{{.Lesson.TeacherName}}</span>
+{{end}}
+{{define "header"}}
 <span class="text-blue-300">/lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
 {{end}}
 {{define "footer_nav"}}

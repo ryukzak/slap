@@ -1,7 +1,9 @@
 {{define "title"}}Reset Password{{end}}
-{{define "header"}}
+{{define "home"}}
 <a class="text-blue-300 hover:text-white whitespace-nowrap"
-   href="/user/{{.UserID}}">/{{.Username}}</a>
+   href="/user/{{.UserID}}">/@{{.Username}}</a>
+{{end}}
+{{define "header"}}
 <span class="text-blue-300">/reset&nbsp;password</span>
 {{end}}
 {{define "content"}}
