@@ -254,6 +254,10 @@ run_test tests/ui/header-prompt.hurl \
     --variable "student_id=${TIMESTAMP}53" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/lesson-activity-log.hurl \
+    --variable "student_id=${TIMESTAMP}54" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"

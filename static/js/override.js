@@ -81,6 +81,16 @@ document.addEventListener("click", function (e) {
     document.getElementById(btn.getAttribute("data-form")).submit();
   }
 
+  if (action === "copy") {
+    // the button sits inside a <summary>; don't toggle the row
+    e.preventDefault();
+    navigator.clipboard.writeText(btn.getAttribute("data-copy")).then(function () {
+      var label = btn.textContent;
+      btn.textContent = "[copied]";
+      setTimeout(function () { btn.textContent = label; }, 1000);
+    });
+  }
+
   if (action === "open-all") {
     var d = document.querySelectorAll(btn.getAttribute("data-target"));
     var s = ![].slice.call(d).every(function (x) { return x.open; });
