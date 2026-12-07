@@ -90,7 +90,7 @@ func TeacherResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	userID := mux.Vars(r)["userID"]
 	dbUser, err := DB.GetUser(userID)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 
@@ -151,13 +151,13 @@ func SettingsHandler(w http.ResponseWriter, r *http.Request) {
 
 	userID := mux.Vars(r)["userID"]
 	if userID != sessionUser.ID {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		httpError(w, r, "Forbidden", http.StatusForbidden)
 		return
 	}
 
 	dbUser, err := DB.GetUser(userID)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 
@@ -183,13 +183,13 @@ func SettingsPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 	userID := mux.Vars(r)["userID"]
 	if userID != sessionUser.ID {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		httpError(w, r, "Forbidden", http.StatusForbidden)
 		return
 	}
 
 	dbUser, err := DB.GetUser(userID)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 
@@ -248,13 +248,13 @@ func SettingsUsernameHandler(w http.ResponseWriter, r *http.Request) {
 
 	userID := mux.Vars(r)["userID"]
 	if userID != sessionUser.ID {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		httpError(w, r, "Forbidden", http.StatusForbidden)
 		return
 	}
 
 	dbUser, err := DB.GetUser(userID)
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 

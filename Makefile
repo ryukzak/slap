@@ -182,6 +182,9 @@ test-hurl:
 	hurl --test $(HURL_VARS) \
 		--variable student_id=$$(date +%s)55 \
 		tests/ui/task-journal-lesson-link.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)56 \
+		tests/ui/error-feedback.hurl
 
 # Build, start server with a temp DB, run Hurl tests, stop server.
 # Usage: make test-hurl-ci [TEST_PORT=18080] [TEACHER_ID=123]

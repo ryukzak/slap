@@ -71,6 +71,25 @@ func renderAuthRequired(w http.ResponseWriter) {
 	renderPage(w, "templates/auth_required.html", nil)
 }
 
+// httpError reports a failed request to the user. An htmx request gets the
+// bare message, which the page shows in its #request-error toast; any other
+// request gets the message on a regular page, with the header and nav.
+func httpError(w http.ResponseWriter, r *http.Request, msg string, code int) {
+	if r.Header.Get("HX-Request") == "true" {
+		http.Error(w, msg, code)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(code)
+	renderPage(w, "templates/error.html", struct {
+		Status  int
+		Message string
+	}{
+		Status:  code,
+		Message: msg,
+	})
+}
+
 func renderPage(w http.ResponseWriter, pageFile string, data any) {
 	t, err := BaseTemplates.Clone()
 	if err != nil {

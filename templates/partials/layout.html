@@ -129,6 +129,17 @@
     <main class="container mx-auto px-4 pt-2 pb-4">
       {{block "content" .}}{{end}}
     </main>
+    <!-- failed htmx requests: htmx leaves the page as is, so say why here -->
+    <div id="request-error"
+         role="alert"
+         class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:max-w-md z-50 bg-red-900 border border-red-700 text-red-100 text-xs px-4 py-3 rounded flex items-start justify-between gap-3">
+      <span id="request-error-text"></span>
+      <button class="text-red-200 hover:text-white text-xs flex-shrink-0"
+              type="button"
+              data-action="dismiss-request-error">
+        [x]
+      </button>
+    </div>
   </body>
 </html>
 {{end}}

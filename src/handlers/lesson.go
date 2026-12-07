@@ -24,7 +24,7 @@ func CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 	dateStr := r.FormValue("date")
@@ -32,13 +32,13 @@ func CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	description := r.FormValue("description")
 	capacityStr := strings.TrimSpace(r.FormValue("capacity"))
 	if dateStr == "" || timeStr == "" || description == "" {
-		http.Error(w, "Date, time and description are required", http.StatusBadRequest)
+		httpError(w, r, "Date, time and description are required", http.StatusBadRequest)
 		return
 	}
 
 	datetime, err := time.ParseInLocation("2006-01-02 15:04", dateStr+" "+timeStr, PrimaryLoc)
 	if err != nil {
-		http.Error(w, "Invalid date/time format", http.StatusBadRequest)
+		httpError(w, r, "Invalid date/time format", http.StatusBadRequest)
 		return
 	}
 
@@ -46,7 +46,7 @@ func CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	if capacityStr != "" {
 		capacity, err = strconv.Atoi(capacityStr)
 		if err != nil || capacity <= 0 {
-			http.Error(w, "Capacity must be a positive number", http.StatusBadRequest)
+			httpError(w, r, "Capacity must be a positive number", http.StatusBadRequest)
 			return
 		}
 	}
@@ -62,7 +62,7 @@ func CreateLessonHandler(w http.ResponseWriter, r *http.Request) {
 	err = DB.AddLesson(lesson)
 	if err != nil {
 		log.Printf("action=add_lesson user=%s error=%v", userClaim.ID, err)
-		http.Error(w, "Error creating lesson", http.StatusInternalServerError)
+		httpError(w, r, "Error creating lesson", http.StatusInternalServerError)
 		return
 	}
 
@@ -504,7 +504,7 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
 		log.Printf("Error fetching lesson: %v", err)
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 
@@ -523,7 +523,7 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 	visibleTaskRecords, totalRecords, stats, err := buildLessonRecords(lesson, showRevoked, sortMode)
 	if err != nil {
 		log.Printf("Error fetching task records for lesson %s: %v", lesson.ID, err)
-		http.Error(w, "Error fetching task records", http.StatusInternalServerError)
+		httpError(w, r, "Error fetching task records", http.StatusInternalServerError)
 		return
 	}
 
@@ -577,14 +577,14 @@ func LessonTaskRecordsPartialHandler(w http.ResponseWriter, r *http.Request) {
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
 		log.Printf("Error fetching lesson: %v", err)
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 
 	visibleTaskRecords, totalRecords, _, err := buildLessonRecords(lesson, showRevoked, sortMode)
 	if err != nil {
 		log.Printf("Error fetching task records for lesson %s: %v", lesson.ID, err)
-		http.Error(w, "Error fetching task records", http.StatusInternalServerError)
+		httpError(w, r, "Error fetching task records", http.StatusInternalServerError)
 		return
 	}
 
@@ -626,14 +626,14 @@ func LessonStatsPartialHandler(w http.ResponseWriter, r *http.Request) {
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
 		log.Printf("Error fetching lesson: %v", err)
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 
 	_, _, stats, err := buildLessonRecords(lesson, true, SortBySubmitOrd)
 	if err != nil {
 		log.Printf("Error fetching task records for lesson %s: %v", lesson.ID, err)
-		http.Error(w, "Error fetching task records", http.StatusInternalServerError)
+		httpError(w, r, "Error fetching task records", http.StatusInternalServerError)
 		return
 	}
 
@@ -662,7 +662,7 @@ func RenderLessonListHandler(w http.ResponseWriter, r *http.Request) {
 	lessons, err := DB.ListLessons()
 	if err != nil {
 		log.Printf("Error listing lessons: %v", err)
-		http.Error(w, "Error fetching lessons", http.StatusInternalServerError)
+		httpError(w, r, "Error fetching lessons", http.StatusInternalServerError)
 		return
 	}
 
@@ -731,36 +731,36 @@ func ExtendLessonDeadlineHandler(w http.ResponseWriter, r *http.Request) {
 
 	lessonID := mux.Vars(r)["lessonID"]
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 
 	dateStr := r.FormValue("date")
 	timeStr := r.FormValue("time")
 	if dateStr == "" || timeStr == "" {
-		http.Error(w, "Date and time are required", http.StatusBadRequest)
+		httpError(w, r, "Date and time are required", http.StatusBadRequest)
 		return
 	}
 
 	deadline, err := time.ParseInLocation("2006-01-02 15:04", dateStr+" "+timeStr, PrimaryLoc)
 	if err != nil {
-		http.Error(w, "Invalid date/time format", http.StatusBadRequest)
+		httpError(w, r, "Invalid date/time format", http.StatusBadRequest)
 		return
 	}
 
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 	if lesson.TeacherID != user.ID {
-		http.Error(w, "Only the lesson's teacher can extend the deadline", http.StatusForbidden)
+		httpError(w, r, "Only the lesson's teacher can extend the deadline", http.StatusForbidden)
 		return
 	}
 
 	if err := DB.SetLessonDeadline(lessonID, deadline); err != nil {
 		log.Printf("action=extend_deadline user=%s lesson=%s error=%v", user.ID, lessonID, err)
-		http.Error(w, "Failed to extend deadline", http.StatusInternalServerError)
+		httpError(w, r, "Failed to extend deadline", http.StatusInternalServerError)
 		return
 	}
 
@@ -776,36 +776,36 @@ func UpdateLessonDateTimeHandler(w http.ResponseWriter, r *http.Request) {
 
 	lessonID := mux.Vars(r)["lessonID"]
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 
 	dateStr := r.FormValue("date")
 	timeStr := r.FormValue("time")
 	if dateStr == "" || timeStr == "" {
-		http.Error(w, "Date and time are required", http.StatusBadRequest)
+		httpError(w, r, "Date and time are required", http.StatusBadRequest)
 		return
 	}
 
 	datetime, err := time.ParseInLocation("2006-01-02 15:04", dateStr+" "+timeStr, PrimaryLoc)
 	if err != nil {
-		http.Error(w, "Invalid date/time format", http.StatusBadRequest)
+		httpError(w, r, "Invalid date/time format", http.StatusBadRequest)
 		return
 	}
 
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 	if lesson.TeacherID != user.ID {
-		http.Error(w, "Only the lesson's teacher can change the date", http.StatusForbidden)
+		httpError(w, r, "Only the lesson's teacher can change the date", http.StatusForbidden)
 		return
 	}
 
 	if err := DB.SetLessonDateTime(lessonID, datetime); err != nil {
 		log.Printf("action=update_lesson_datetime user=%s lesson=%s error=%v", user.ID, lessonID, err)
-		http.Error(w, "Failed to update date", http.StatusInternalServerError)
+		httpError(w, r, "Failed to update date", http.StatusInternalServerError)
 		return
 	}
 
@@ -821,29 +821,29 @@ func UpdateLessonDescriptionHandler(w http.ResponseWriter, r *http.Request) {
 
 	lessonID := mux.Vars(r)["lessonID"]
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 
 	description := strings.TrimSpace(r.FormValue("description"))
 	if description == "" {
-		http.Error(w, "Description cannot be empty", http.StatusBadRequest)
+		httpError(w, r, "Description cannot be empty", http.StatusBadRequest)
 		return
 	}
 
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 	if lesson.TeacherID != user.ID {
-		http.Error(w, "Only the lesson's teacher can update the description", http.StatusForbidden)
+		httpError(w, r, "Only the lesson's teacher can update the description", http.StatusForbidden)
 		return
 	}
 
 	if err := DB.UpdateLessonDescription(lessonID, description); err != nil {
 		log.Printf("action=update_lesson_description user=%s lesson=%s error=%v", user.ID, lessonID, err)
-		http.Error(w, "Failed to update description", http.StatusInternalServerError)
+		httpError(w, r, "Failed to update description", http.StatusInternalServerError)
 		return
 	}
 
@@ -859,7 +859,7 @@ func UpdateLessonCapacityHandler(w http.ResponseWriter, r *http.Request) {
 
 	lessonID := mux.Vars(r)["lessonID"]
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 
@@ -868,7 +868,7 @@ func UpdateLessonCapacityHandler(w http.ResponseWriter, r *http.Request) {
 	if capacityStr := strings.TrimSpace(r.FormValue("capacity")); capacityStr != "" {
 		parsed, err := strconv.Atoi(capacityStr)
 		if err != nil || parsed < 0 {
-			http.Error(w, "Capacity must be a non-negative number (0 for unlimited)", http.StatusBadRequest)
+			httpError(w, r, "Capacity must be a non-negative number (0 for unlimited)", http.StatusBadRequest)
 			return
 		}
 		capacity = parsed
@@ -876,17 +876,17 @@ func UpdateLessonCapacityHandler(w http.ResponseWriter, r *http.Request) {
 
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 	if lesson.TeacherID != user.ID {
-		http.Error(w, "Only the lesson's teacher can update the capacity", http.StatusForbidden)
+		httpError(w, r, "Only the lesson's teacher can update the capacity", http.StatusForbidden)
 		return
 	}
 
 	if err := DB.SetLessonCapacity(lessonID, capacity); err != nil {
 		log.Printf("action=update_lesson_capacity user=%s lesson=%s error=%v", user.ID, lessonID, err)
-		http.Error(w, "Failed to update capacity", http.StatusInternalServerError)
+		httpError(w, r, "Failed to update capacity", http.StatusInternalServerError)
 		return
 	}
 
@@ -904,17 +904,17 @@ func DeleteLessonHandler(w http.ResponseWriter, r *http.Request) {
 
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 	if lesson.TeacherID != user.ID {
-		http.Error(w, "Only the lesson's teacher can delete it", http.StatusForbidden)
+		httpError(w, r, "Only the lesson's teacher can delete it", http.StatusForbidden)
 		return
 	}
 
 	if err := DB.DeleteLesson(lessonID, user.ID); err != nil {
 		log.Printf("action=delete_lesson user=%s lesson=%s error=%v", user.ID, lessonID, err)
-		http.Error(w, "Failed to delete lesson", http.StatusInternalServerError)
+		httpError(w, r, "Failed to delete lesson", http.StatusInternalServerError)
 		return
 	}
 
@@ -932,24 +932,24 @@ func RegisterTaskRecordToLessonHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	lessonID := vars["lessonID"]
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Error parsing form data", http.StatusBadRequest)
+		httpError(w, r, "Error parsing form data", http.StatusBadRequest)
 		return
 	}
 	taskID := r.FormValue("taskRecordID")
 	studentID := r.FormValue("studentID")
 
 	if studentID != user.ID {
-		http.Error(w, "Unauthorized: You can only register your own task records", http.StatusForbidden)
+		httpError(w, r, "Unauthorized: You can only register your own task records", http.StatusForbidden)
 		return
 	}
 
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 	if !AppConfig.CanCheck(lesson.TeacherID, taskID) {
-		http.Error(w, "This lesson's teacher does not check this task", http.StatusForbidden)
+		httpError(w, r, "This lesson's teacher does not check this task", http.StatusForbidden)
 		return
 	}
 
@@ -960,7 +960,7 @@ func RegisterTaskRecordToLessonHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := DB.RegisterToLesson(storage.LessonID(lessonID), storage.TaskID(taskID), studentID, waitingPeriod); err != nil {
 		log.Printf("action=register_to_lesson user=%s lesson=%s task=%s error=%v", studentID, lessonID, taskID, err)
-		http.Error(w, "Failed to register: "+err.Error(), http.StatusInternalServerError)
+		httpError(w, r, "Failed to register: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -980,7 +980,7 @@ func UnregisterAllFromLessonHandler(w http.ResponseWriter, r *http.Request) {
 	count, err := DB.UnregisterAllFromLesson(storage.LessonID(lessonID))
 	if err != nil {
 		log.Printf("action=unregister_all_from_lesson user=%s lesson=%s error=%v", user.ID, lessonID, err)
-		http.Error(w, "Failed to revoke all registrations: "+err.Error(), http.StatusInternalServerError)
+		httpError(w, r, "Failed to revoke all registrations: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -997,14 +997,14 @@ func UnregisterFromLessonHandler(w http.ResponseWriter, r *http.Request) {
 
 	lessonID := mux.Vars(r)["lessonID"]
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Error parsing form data", http.StatusBadRequest)
+		httpError(w, r, "Error parsing form data", http.StatusBadRequest)
 		return
 	}
 	taskID := r.FormValue("taskID")
 
 	if err := DB.UnregisterFromLesson(storage.LessonID(lessonID), storage.TaskID(taskID), user.ID); err != nil {
 		log.Printf("action=unregister_from_lesson user=%s lesson=%s task=%s error=%v", user.ID, lessonID, taskID, err)
-		http.Error(w, "Failed to revoke registration: "+err.Error(), http.StatusInternalServerError)
+		httpError(w, r, "Failed to revoke registration: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 

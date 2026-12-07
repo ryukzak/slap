@@ -71,8 +71,11 @@ func userSession(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 
 func teacherSession(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 	userClaim := userSession(w, r)
-	if userClaim == nil || !userClaim.IsTeacher {
-		http.Error(w, "Only teachers can do that", http.StatusForbidden)
+	if userClaim == nil {
+		return nil
+	}
+	if !userClaim.IsTeacher {
+		httpError(w, r, "Only teachers can do that", http.StatusForbidden)
 		return nil
 	}
 	return userClaim
@@ -80,8 +83,11 @@ func teacherSession(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 
 func studentSession(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 	userClaim := userSession(w, r)
-	if userClaim == nil || !userClaim.IsStudent {
-		http.Error(w, "Only students can do that", http.StatusForbidden)
+	if userClaim == nil {
+		return nil
+	}
+	if !userClaim.IsStudent {
+		httpError(w, r, "Only students can do that", http.StatusForbidden)
 		return nil
 	}
 	return userClaim

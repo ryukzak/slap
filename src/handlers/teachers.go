@@ -134,14 +134,14 @@ func TeacherListHandler(w http.ResponseWriter, r *http.Request) {
 	users, err := DB.ListUsers()
 	if err != nil {
 		log.Printf("Error listing users: %v", err)
-		http.Error(w, "Failed to list users", http.StatusInternalServerError)
+		httpError(w, r, "Failed to list users", http.StatusInternalServerError)
 		return
 	}
 
 	lessons, err := DB.ListLessons()
 	if err != nil {
 		log.Printf("Error listing lessons: %v", err)
-		http.Error(w, "Failed to list lessons", http.StatusInternalServerError)
+		httpError(w, r, "Failed to list lessons", http.StatusInternalServerError)
 		return
 	}
 

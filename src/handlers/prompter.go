@@ -32,7 +32,7 @@ func PrompterNotesPartialHandler(w http.ResponseWriter, r *http.Request) {
 
 	dbUser, err := DB.GetUser(mux.Vars(r)["userID"])
 	if err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 

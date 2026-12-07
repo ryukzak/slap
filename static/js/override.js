@@ -72,8 +72,18 @@ document.addEventListener("click", function (e) {
     if (!confirm("Delete this lesson?")) return;
     fetch(btn.getAttribute("data-url"), { method: "DELETE" }).then(function (r) {
       if (r.ok) window.location.href = btn.getAttribute("data-redirect");
-      else alert("Failed to delete");
+      else r.text().then(function (text) { showRequestError(requestErrorMessage(r.status, text)); });
+    }, function () {
+      showRequestError(requestErrorMessage(0, ""));
     });
+  }
+
+  if (action === "history-back") {
+    history.back();
+  }
+
+  if (action === "dismiss-request-error") {
+    hideRequestError();
   }
 
   if (action === "revoke-all") {
@@ -96,6 +106,46 @@ document.addEventListener("click", function (e) {
     var s = ![].slice.call(d).every(function (x) { return x.open; });
     d.forEach(function (x) { x.open = s; });
   }
+});
+
+// Failed requests: htmx swaps nothing on an error response, so without this a
+// failed [register] or [submit review] would look like a click that did
+// nothing. The server answers htmx requests with a plain-text message; show
+// it in the #request-error toast until dismissed or the next request succeeds.
+function requestErrorMessage(status, text) {
+  if (status === 0) return "Network error: the server is unreachable. Try again.";
+  if (status === 401) return "Your session has expired. Sign in again in another tab, then retry: what you typed is kept here.";
+  text = (text || "").trim();
+  if (text && text.charAt(0) !== "<" && text.length <= 300) return text;
+  return "Request failed (HTTP " + status + "). Try again.";
+}
+
+function showRequestError(message) {
+  var box = document.getElementById("request-error");
+  if (!box) {
+    alert(message);
+    return;
+  }
+  document.getElementById("request-error-text").textContent = message;
+  box.classList.remove("hidden");
+}
+
+function hideRequestError() {
+  var box = document.getElementById("request-error");
+  if (box) box.classList.add("hidden");
+}
+
+document.addEventListener("htmx:responseError", function (e) {
+  var xhr = e.detail.xhr;
+  showRequestError(requestErrorMessage(xhr.status, xhr.responseText));
+});
+
+document.addEventListener("htmx:sendError", function () {
+  showRequestError(requestErrorMessage(0, ""));
+});
+
+document.addEventListener("htmx:afterRequest", function (e) {
+  if (e.detail.successful) hideRequestError();
 });
 
 // Recently used lesson descriptions with their start time ({description,

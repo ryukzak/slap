@@ -26,7 +26,7 @@ func LessonCalendarHandler(w http.ResponseWriter, r *http.Request) {
 	lesson, err := DB.GetLesson(storage.LessonID(lessonID))
 	if err != nil {
 		log.Printf("Error fetching lesson: %v", err)
-		http.Error(w, "Lesson not found", http.StatusNotFound)
+		httpError(w, r, "Lesson not found", http.StatusNotFound)
 		return
 	}
 
