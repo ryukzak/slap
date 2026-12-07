@@ -26,6 +26,13 @@
       </span>
       {{ end }}
       <span class="text-sm flex-shrink-0">@{{$record.AuthorName}}</span>
+      <button class="text-blue-400 hover:text-blue-300 text-xs flex-shrink-0"
+              type="button"
+              title="copy user name"
+              data-action="copy"
+              data-copy="{{$record.AuthorName}}">
+        [copy]
+      </button>
       <span class="text-xs text-gray-400 truncate hidden sm:inline">{{$record.TaskTitle}}</span>
       {{ range $record.Tags }}
       <a class="px-1.5 py-0.5 rounded-full text-[10px] border border-gray-700 flex-shrink-0 hidden sm:inline journal-author-teacher"
