@@ -134,23 +134,33 @@ body not contains "// activity"
 GET {{base_url}}/logout
 HTTP 303
 
-# Step 6: Teacher checks student A's task1 in the lesson
+# Step 6: Teacher checks student A's task1 in the lesson and tags it
+# #approve, then a follow-up review removes the tag again
 POST {{base_url}}/user/{{student_id}}/task/task1/journal
 Cookie: user_data={{teacher_token}}
 [FormParams]
 lesson_id: {{lesson_id}}
-content: 5 good work
+content: 5 good work \#approve
 
 HTTP 303
 
-# Step 7: Teacher sees all five events in time order
+POST {{base_url}}/user/{{student_id}}/task/task1/journal
+Cookie: user_data={{teacher_token}}
+[FormParams]
+lesson_id: {{lesson_id}}
+content: 4 on second look -\#approve
+
+HTTP 303
+
+# Step 7: Teacher sees all events in time order. The first check keeps the
+# #approve tag it had at that moment; the second check shows none.
 GET {{base_url}}/lesson/{{lesson_id}}
 Cookie: user_data={{teacher_token}}
 
 HTTP 200
 [Asserts]
-body contains "// activity (5)"
-body matches "(?s)class=\"lesson-activity.*>register<.*@ActivityAlice.*>drop<.*@ActivityAlice.*>register<.*@ActivityAlice.*>register<.*@ActivityBob.*>check<.*@ActivityAlice.*by @Test Teacher"
+body contains "// activity (6)"
+body matches "(?s)class=\"lesson-activity.*>register<.*Lab 1.*@ActivityAlice.*>drop<.*Lab 1.*@ActivityAlice.*>register<.*Lab 1.*@ActivityAlice.*>register<.*Lab 2.*@ActivityBob.*>check<.*Lab 1.*@ActivityAlice.*by @Test Teacher</span>\\s*<a [^>]*>#approve</a>\\s*</li>.*>check<.*Lab 1.*@ActivityAlice.*by @Test Teacher</span>\\s*</li>"
 
 GET {{base_url}}/logout
 HTTP 303
