@@ -31,6 +31,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
    - Waiting period: after a teacher review the task can't be re-registered for `waiting_period_hours` (default 24, `0` off). The task page shows the remaining time; lessons show `[not yet]`.
    - Registration beyond capacity is allowed; those students sit below the cutoff and move up when someone withdraws.
    - Updating the task after registering revokes the registration.
+   - In the task page journal, Queued and Dropped entries link to their lesson (`lesson: <date> @teacher`).
    - A queued student sees "#N of M in queue" (by submit time, revoked excluded). Own rows on the lesson page have a blue border.
    - Revoke (manual or automatic) keeps the dropped attempt in history and re-creates a pending record with the original submit time, so the student keeps their queue place and needn't resubmit.
 4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`.
