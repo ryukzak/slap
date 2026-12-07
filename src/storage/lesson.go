@@ -400,6 +400,9 @@ type LessonActivity struct {
 	// ActorName is whoever performed the action when it was not the student
 	// (a teacher dropping or checking the task); empty otherwise.
 	ActorName string
+	// Tags are the task's active tags right after a check, as they stood at
+	// that moment (later reviews don't change them). Empty for other events.
+	Tags []Tag
 }
 
 // ListLessonActivity returns the lesson's register/drop/check events,
@@ -436,7 +439,7 @@ func (d *DB) ListLessonActivity(lesson *Lesson) ([]LessonActivity, error) {
 			}
 
 			inLesson := false
-			for _, r := range records {
+			for i, r := range records {
 				event := LessonActivity{At: r.CreatedAt, StudentID: r.StudentID, StudentName: studentName, TaskID: r.TaskID, Action: r.Type}
 				if r.AuthorID != r.StudentID {
 					event.ActorName = r.AuthorName
@@ -449,6 +452,7 @@ func (d *DB) ListLessonActivity(lesson *Lesson) ([]LessonActivity, error) {
 					inLesson = false
 					result = append(result, event)
 				case r.Type == ReviewedRecord && inLesson && r.AuthorID != r.StudentID:
+					event.Tags = ComputeTags(records[:i+1])
 					result = append(result, event)
 				default:
 					inLesson = false

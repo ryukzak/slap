@@ -39,7 +39,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
    - score distribution of checked records (min/avg/median/max + per-score table, 0 included — unlike `/users`, which excludes 0);
    - one row per reviewing teacher: checked count, first and last check time, average gap between their checks (≥2 checks, 5% trimmed each side, else "—"), duration = last check − lesson start.
 6. **Checks outside the lesson**: a check counts for the lesson only if made from the lesson page, or from the task page by the lesson's own teacher within `lesson_check_window_before_hours`/`_after_hours` of the start (default 1h/6h). Otherwise the registration is first dropped (recorded as removed by the teacher), then the review is added. The summary counts it as "checked outside"; the row is under `[show all]` labelled "Checked outside". While queued, the task page tells the teacher which kind their check would be.
-7. **Activity log** (teacher only, collapsed, at the end of the page): every register, drop and check on the lesson in time order, with student, task, and the teacher when a teacher did it.
+7. **Activity log** (teacher only, collapsed, at the end of the page): every register, drop and check on the lesson in time order, with task, student, and the teacher when a teacher did it. Check rows show the task's lesson-page tags as they were right after that check.
 
 ## Lesson page visibility
 

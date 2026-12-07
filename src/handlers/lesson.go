@@ -480,9 +480,16 @@ func buildLessonActivity(lesson *storage.Lesson, isTeacher bool) []LessonActivit
 	result := make([]LessonActivityWithInfo, 0, len(events))
 	for _, e := range events {
 		title := e.TaskID
+		var tags []storage.Tag
 		if task := AppConfig.GetTask(e.TaskID); task != nil {
 			title = task.Title
+			for _, t := range e.Tags {
+				if task.IsAllowedTag(t.Name) {
+					tags = append(tags, t)
+				}
+			}
 		}
+		e.Tags = tags
 		result = append(result, LessonActivityWithInfo{LessonActivity: e, TaskTitle: title})
 	}
 	return result

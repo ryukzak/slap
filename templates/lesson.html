@@ -295,10 +295,14 @@
         {{ else if eq .Action "reviewed" }}
         <span class="text-teal-400 w-16">check</span>
         {{ end }}
-        <a class="text-blue-400 hover:text-blue-300" href="/user/{{.StudentID}}">@{{.StudentName}}</a>
         <a class="text-gray-300 hover:text-gray-100 truncate"
            href="/user/{{.StudentID}}/task/{{.TaskID}}">{{.TaskTitle}}</a>
+        <a class="text-blue-400 hover:text-blue-300" href="/user/{{.StudentID}}">@{{.StudentName}}</a>
         {{ with .ActorName }}<span class="text-gray-500">by @{{.}}</span>{{ end }}
+        {{ range .Tags }}
+        <a class="px-1.5 py-0.5 rounded-full text-[10px] border border-gray-700 flex-shrink-0 journal-author-teacher"
+           href="/tags/{{.Name}}">#{{.Name}}</a>
+        {{ end }}
       </li>
       {{ end }}
     </ul>
