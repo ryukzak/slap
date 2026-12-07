@@ -546,7 +546,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	renderPage(w, "templates/user.html", user)
+	renderPage(w, r, "templates/user.html", user)
 }
 
 // AddUserNoteHandler appends a teacher's note about a user. Teacher-only;
@@ -1051,7 +1051,7 @@ func UserListHandler(w http.ResponseWriter, r *http.Request) {
 	// snapping shut on the resulting page reload.
 	courseActivity.Expanded = activityStepParam != ""
 
-	renderPage(w, "templates/users.html", struct {
+	renderPage(w, r, "templates/users.html", struct {
 		SessionUserID  string
 		Users          []UserTableRow
 		Tasks          []config.Task

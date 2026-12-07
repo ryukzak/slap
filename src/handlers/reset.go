@@ -27,36 +27,36 @@ type resetPageData struct {
 // GET: show form asking for user ID. POST: generate token and show link.
 func ResetRequestHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{})
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{"Failed to parse form"})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{"Failed to parse form"})
 		return
 	}
 
 	userID := strings.TrimSpace(r.FormValue("id"))
 	if userID == "" {
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{"User ID is required"})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{"User ID is required"})
 		return
 	}
 
 	// Same rule as signup, so only user IDs reach the lookup and write below.
 	if !numericIDRegexp.MatchString(userID) {
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{"ID must contain digits only"})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{"ID must contain digits only"})
 		return
 	}
 
 	if _, err := DB.GetUser(userID); err != nil {
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{"User not found"})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{"User not found"})
 		return
 	}
 
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
 		log.Printf("Error generating reset token: %v", err)
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{"Failed to generate reset token"})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{"Failed to generate reset token"})
 		return
 	}
 	token := hex.EncodeToString(tokenBytes)
@@ -64,7 +64,7 @@ func ResetRequestHandler(w http.ResponseWriter, r *http.Request) {
 	exp := time.Now().Add(24 * time.Hour)
 	if err := DB.SetResetToken(userID, token, exp); err != nil {
 		log.Printf("Error storing reset token for user %s: %v", userID, err)
-		renderPage(w, "templates/reset_request_form.html", struct{ Error string }{"Failed to save reset token"})
+		renderPage(w, r, "templates/reset_request_form.html", struct{ Error string }{"Failed to save reset token"})
 		return
 	}
 
@@ -75,7 +75,7 @@ func ResetRequestHandler(w http.ResponseWriter, r *http.Request) {
 	resetLink := fmt.Sprintf("%s://%s/user/%s/reset?token=%s", scheme, r.Host, userID, token)
 
 	log.Printf("action=reset_request user=%s", userID)
-	renderPage(w, "templates/reset_request.html", struct{ ResetLink string }{resetLink})
+	renderPage(w, r, "templates/reset_request.html", struct{ ResetLink string }{resetLink})
 }
 
 // TeacherResetPasswordHandler lets a teacher set a new password for a student.
@@ -97,7 +97,7 @@ func TeacherResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	if token != "" {
 		if dbUser.ResetToken == "" || dbUser.ResetToken != token || time.Now().After(dbUser.ResetTokenExp) {
-			renderPage(w, "templates/reset.html", resetPageData{
+			renderPage(w, r, "templates/reset.html", resetPageData{
 				Error:    "Invalid or expired reset link",
 				UserID:   userID,
 				Username: dbUser.Username,
@@ -107,18 +107,18 @@ func TeacherResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodGet {
-		renderPage(w, "templates/reset.html", resetPageData{UserID: userID, Username: dbUser.Username})
+		renderPage(w, r, "templates/reset.html", resetPageData{UserID: userID, Username: dbUser.Username})
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
-		renderPage(w, "templates/reset.html", resetPageData{Error: "Failed to parse form", UserID: userID, Username: dbUser.Username})
+		renderPage(w, r, "templates/reset.html", resetPageData{Error: "Failed to parse form", UserID: userID, Username: dbUser.Username})
 		return
 	}
 
 	password := r.FormValue("password")
 	if err := passwordvalidator.Validate(password, minEntropyBits); err != nil {
-		renderPage(w, "templates/reset.html", resetPageData{
+		renderPage(w, r, "templates/reset.html", resetPageData{
 			Error:    fmt.Sprintf("Password error: %v", err),
 			UserID:   userID,
 			Username: dbUser.Username,
@@ -128,18 +128,18 @@ func TeacherResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 	passwordHash, err := bcrypto.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
-		renderPage(w, "templates/reset.html", resetPageData{Error: "Error hashing password", UserID: userID, Username: dbUser.Username})
+		renderPage(w, r, "templates/reset.html", resetPageData{Error: "Error hashing password", UserID: userID, Username: dbUser.Username})
 		return
 	}
 
 	if _, err := DB.UpdatePassword(userID, passwordHash); err != nil {
 		log.Printf("Error updating password for user %s: %v", userID, err)
-		renderPage(w, "templates/reset.html", resetPageData{Error: "Failed to update password", UserID: userID, Username: dbUser.Username})
+		renderPage(w, r, "templates/reset.html", resetPageData{Error: "Failed to update password", UserID: userID, Username: dbUser.Username})
 		return
 	}
 
 	log.Printf("action=teacher_reset_password teacher=%s user=%s", teacher.ID, userID)
-	renderPage(w, "templates/reset.html", resetPageData{Success: true, UserID: userID, Username: dbUser.Username})
+	renderPage(w, r, "templates/reset.html", resetPageData{Success: true, UserID: userID, Username: dbUser.Username})
 }
 
 // SettingsHandler shows the settings page for a user.
@@ -161,7 +161,7 @@ func SettingsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	renderPage(w, "templates/settings.html", settingsPageData{
+	renderPage(w, r, "templates/settings.html", settingsPageData{
 		UserID:   userID,
 		Username: dbUser.Username,
 	})
@@ -194,7 +194,7 @@ func SettingsPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseForm(); err != nil {
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to parse form"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to parse form"})
 		return
 	}
 
@@ -202,12 +202,12 @@ func SettingsPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	newPassword := r.FormValue("new_password")
 
 	if err := bcrypto.CompareHashAndPassword(dbUser.PasswordHash, []byte(currentPassword)); err != nil {
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Current password is incorrect"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Current password is incorrect"})
 		return
 	}
 
 	if err := passwordvalidator.Validate(newPassword, minEntropyBits); err != nil {
-		renderPage(w, "templates/settings.html", settingsPageData{
+		renderPage(w, r, "templates/settings.html", settingsPageData{
 			UserID:   userID,
 			Username: dbUser.Username,
 			Error:    fmt.Sprintf("Password error: %v", err),
@@ -217,14 +217,14 @@ func SettingsPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 	passwordHash, err := bcrypto.GenerateFromPassword([]byte(newPassword), bcryptCost)
 	if err != nil {
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Error hashing password"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Error hashing password"})
 		return
 	}
 
 	version, err := DB.UpdatePassword(userID, passwordHash)
 	if err != nil {
 		log.Printf("Error updating password for user %s: %v", userID, err)
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to update password"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to update password"})
 		return
 	}
 
@@ -236,7 +236,7 @@ func SettingsPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("action=change_password user=%s", userID)
-	renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Success: "Password updated"})
+	renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Success: "Password updated"})
 }
 
 // SettingsUsernameHandler changes the user's display name.
@@ -259,19 +259,19 @@ func SettingsUsernameHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseForm(); err != nil {
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to parse form"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to parse form"})
 		return
 	}
 
 	username := strings.TrimSpace(r.FormValue("username"))
 	if username == "" {
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Name cannot be empty"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Name cannot be empty"})
 		return
 	}
 
 	if err := DB.UpdateUsername(userID, username); err != nil {
 		log.Printf("Error updating username for user %s: %v", userID, err)
-		renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to update name"})
+		renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: dbUser.Username, Error: "Failed to update name"})
 		return
 	}
 
@@ -284,5 +284,5 @@ func SettingsUsernameHandler(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("action=change_username user=%s new_name=%s", userID, username)
 	analytics.Identify(userID, username)
-	renderPage(w, "templates/settings.html", settingsPageData{UserID: userID, Username: username, Success: "Name updated"})
+	renderPage(w, r, "templates/settings.html", settingsPageData{UserID: userID, Username: username, Success: "Name updated"})
 }

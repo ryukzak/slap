@@ -187,7 +187,7 @@ func TagsIndexHandler(w http.ResponseWriter, r *http.Request) {
 		return tagList[i].Name < tagList[j].Name
 	})
 
-	renderPage(w, "templates/tags.html", struct {
+	renderPage(w, r, "templates/tags.html", struct {
 		SessionUserID    string
 		SessionIsTeacher bool
 		Tags             []TagCount
@@ -290,7 +290,7 @@ func TagDetailHandler(w http.ResponseWriter, r *http.Request) {
 		return rows[i].TaskTitle < rows[j].TaskTitle
 	})
 
-	renderPage(w, "templates/tag_detail.html", struct {
+	renderPage(w, r, "templates/tag_detail.html", struct {
 		SessionUserID string
 		TagName       string
 		Rows          []TagRow

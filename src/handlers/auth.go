@@ -112,7 +112,7 @@ func renderAuthPage(w http.ResponseWriter, r *http.Request, errorMsg, resetUserI
 		ResetUserID: resetUserID,
 		Next:        localPath(r.FormValue("next")),
 	}
-	renderPage(w, "templates/auth.html", data)
+	renderPage(w, r, "templates/auth.html", data)
 }
 
 // localPath returns next when it is a path on this site (e.g. "/lesson/x"),
@@ -299,7 +299,7 @@ func TokenHandler(w http.ResponseWriter, r *http.Request) {
 		IsTeacher: claims.IsTeacher,
 	}
 
-	renderPage(w, "templates/token.html", data)
+	renderPage(w, r, "templates/token.html", data)
 }
 
 func SetCookieHandler(w http.ResponseWriter, r *http.Request) {

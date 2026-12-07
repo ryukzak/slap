@@ -250,7 +250,7 @@ func TeacherListHandler(w http.ResponseWriter, r *http.Request) {
 		return a.Username < b.Username
 	})
 
-	renderPage(w, "templates/teachers.html", struct {
+	renderPage(w, r, "templates/teachers.html", struct {
 		SessionUserID string
 		Teachers      []*TeacherRow
 		SortMode      TeacherSortMode

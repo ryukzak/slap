@@ -25,6 +25,9 @@
       {{ if eq $record.Type "revoke" }}Dropped{{ else if eq $record.Type "reviewed" }}Checked{{ else if eq $record.Type "checked_elsewhere" }}Checked outside{{ else }}{{$record.Type}}{{ end }}
       </span>
       {{ end }}
+      {{ if and $record.Score (or $.SessionIsTeacher (eq $record.StudentID $.SessionUserID)) }}
+      <span class="lesson-record-score text-xs text-gray-500 flex-shrink-0">score: <span class="text-green-300">{{$record.Score}}</span></span>
+      {{ end }}
       <span class="text-sm flex-shrink-0">@{{$record.AuthorName}}</span>
       <button class="text-blue-400 hover:text-blue-300 text-xs flex-shrink-0"
               type="button"
