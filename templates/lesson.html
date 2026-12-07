@@ -295,7 +295,7 @@
         {{ else if eq .Action "reviewed" }}
         <span class="text-teal-400 w-16">check</span>
         {{ end }}
-        <a class="text-gray-300 hover:text-gray-100 truncate"
+        <a class="text-blue-400 hover:text-blue-300 truncate"
            href="/user/{{.StudentID}}/task/{{.TaskID}}">{{.TaskTitle}}</a>
         <a class="text-blue-400 hover:text-blue-300" href="/user/{{.StudentID}}">@{{.StudentName}}</a>
         {{ with .ActorName }}<span class="text-gray-500">by @{{.}}</span>{{ end }}

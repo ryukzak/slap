@@ -66,6 +66,9 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 		// reviewing it here would count as the lesson's check or drop it from the
 		// lesson queue first. Uses the same predicate as the review handler.
 		CheckCountsForLesson bool
+		// Lessons holds the lessons that the journal's register/revoke records
+		// point at, keyed by lesson ID; deleted lessons are absent.
+		Lessons map[string]*storage.Lesson
 	}
 
 	model := TaskViewModel{
@@ -104,6 +107,21 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	model.TaskRecords = rawRecords
+
+	model.Lessons = map[string]*storage.Lesson{}
+	for _, r := range rawRecords {
+		if r.LessonID == "" {
+			continue
+		}
+		if _, seen := model.Lessons[r.LessonID]; seen {
+			continue
+		}
+		if lesson, err := DB.GetLesson(r.LessonID); err == nil {
+			model.Lessons[r.LessonID] = lesson
+		} else {
+			model.Lessons[r.LessonID] = nil
+		}
+	}
 
 	if tags, err := DB.TaskTags(userIDFromURL, taskID); err != nil {
 		log.Printf("Error computing tags for user %s task %s: %v", userIDFromURL, taskID, err)

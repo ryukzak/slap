@@ -31,6 +31,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
    - Waiting period: after a teacher review the task can't be re-registered for `waiting_period_hours` (default 24, `0` off). The task page shows the remaining time; lessons show `[not yet]`.
    - Registration beyond capacity is allowed; those students sit below the cutoff and move up when someone withdraws.
    - Updating the task after registering revokes the registration.
+   - In the task page journal, Queued and Dropped entries link to their lesson (`lesson: <date> @teacher`).
    - A queued student sees "#N of M in queue" (by submit time, revoked excluded). Own rows on the lesson page have a blue border.
    - Revoke (manual or automatic) keeps the dropped attempt in history and re-creates a pending record with the original submit time, so the student keeps their queue place and needn't resubmit.
 4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`.
@@ -53,7 +54,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 1. **Activity** — 3 weeks (2 past, 1 future): reviews per past day; future lessons with registered/reviewed counts.
 2. **Course activity** — heatmap, one row per task, one cell per week over the course (`course_start`/`course_end`, or the full record range). Glyph density `░▒▓█` encodes volume relative to the busiest cell, with a "less (1) … more (N)" legend. Hover shows the breakdown by record type.
 3. **Statistics** — per task, each student in one bucket: Checked (reviewed), Queued (registered for a lesson not yet passed), otherwise Pending (including stale registrations); plus no submission. Scores as min/avg/median/max.
-4. **Students table** — per-task cells: score, status badge, compact summary (`p:2 q:1 c:1`).
+4. **Students table** — per-task cells: score, status badge, compact summary (`p:2 q:1 c:1`). Clicking a row shows that student's notes in the teachers' room; the `notes: N` label also opens it.
 5. **`[download csv]`** — last column `Last Interaction`: latest submission or check (not registrations/revokes), `YYYY-MM-DD HH:MM` in `SLAP_TZ`, empty if none. With `report_token`, `/users/csv` is also available via `Authorization: Bearer <token>`.
 
 ## Teacher directory (`/teachers`)
