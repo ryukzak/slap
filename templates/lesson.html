@@ -275,4 +275,34 @@
     {{template "lesson_task_records.html" .}}
   </div>
 </section>
+{{ if .Activity }}
+<section class="mb-8">
+  <details class="group">
+    <summary class="text-xs text-gray-500 mb-2 flex items-center cursor-pointer list-none">
+      <span>// activity ({{ len .Activity }})</span>
+      <span class="flex-1 mx-2 border-b border-dashed border-gray-700"></span>
+      <span class="group-open:hidden">[+]</span>
+      <span class="hidden group-open:inline">[-]</span>
+    </summary>
+    <ul class="lesson-activity text-xs p-4 border border-gray-800 rounded max-w-2xl">
+      {{ range .Activity }}
+      <li class="py-0.5 flex items-center space-x-2">
+        <span class="text-gray-500 whitespace-nowrap">{{ formatDateTime .At }}</span>
+        {{ if eq .Action "register" }}
+        <span class="text-yellow-400 w-16">register</span>
+        {{ else if eq .Action "revoke" }}
+        <span class="text-red-400 w-16">drop</span>
+        {{ else if eq .Action "reviewed" }}
+        <span class="text-teal-400 w-16">check</span>
+        {{ end }}
+        <a class="text-blue-400 hover:text-blue-300" href="/user/{{.StudentID}}">@{{.StudentName}}</a>
+        <a class="text-gray-300 hover:text-gray-100 truncate"
+           href="/user/{{.StudentID}}/task/{{.TaskID}}">{{.TaskTitle}}</a>
+        {{ with .ActorName }}<span class="text-gray-500">by @{{.}}</span>{{ end }}
+      </li>
+      {{ end }}
+    </ul>
+  </details>
+</section>
+{{ end }}
 {{end}}

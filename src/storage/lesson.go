@@ -388,3 +388,78 @@ func resolveRevokedEnrollment(b *bolt.Bucket, lessonID LessonID, enrolled Enroll
 	}
 	return RevokeRecord, nil
 }
+
+// LessonActivity is one event in a lesson's history: a student registering a
+// task, the registration being dropped, or the task being checked.
+type LessonActivity struct {
+	At          time.Time
+	StudentID   string
+	StudentName string
+	TaskID      string
+	Action      TaskRecordType
+	// ActorName is whoever performed the action when it was not the student
+	// (a teacher dropping or checking the task); empty otherwise.
+	ActorName string
+}
+
+// ListLessonActivity returns the lesson's register/drop/check events,
+// oldest-first. Register and revoke records carry the lesson ID; a check is
+// the teacher review directly following one of this lesson's registrations.
+func (d *DB) ListLessonActivity(lesson *Lesson) ([]LessonActivity, error) {
+	var result []LessonActivity
+	err := d.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket(d.bucketName)
+		seen := map[string]bool{}
+		all := append(append([]EnrolledTask{}, lesson.EnrolledTasks...), lesson.PreviousEnrolledTasks...)
+		for _, enrolled := range all {
+			key := enrolled.StudentID + ":" + enrolled.TaskID
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+
+			keys, err := getIndex(b, "tasks:"+key)
+			if err != nil {
+				return err
+			}
+			records, err := readAndNormalizeRecords(b, keys)
+			if err != nil {
+				return err
+			}
+
+			studentName := ""
+			for _, r := range records {
+				if r.AuthorID == r.StudentID {
+					studentName = r.AuthorName
+					break
+				}
+			}
+
+			inLesson := false
+			for _, r := range records {
+				event := LessonActivity{At: r.CreatedAt, StudentID: r.StudentID, StudentName: studentName, TaskID: r.TaskID, Action: r.Type}
+				if r.AuthorID != r.StudentID {
+					event.ActorName = r.AuthorName
+				}
+				switch {
+				case r.Type == RegisterRecord && r.LessonID == lesson.ID:
+					inLesson = true
+					result = append(result, event)
+				case r.Type == RevokeRecord && r.LessonID == lesson.ID:
+					inLesson = false
+					result = append(result, event)
+				case r.Type == ReviewedRecord && inLesson && r.AuthorID != r.StudentID:
+					result = append(result, event)
+				default:
+					inLesson = false
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.SliceStable(result, func(i, j int) bool { return result[i].At.Before(result[j].At) })
+	return result, nil
+}

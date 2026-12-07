@@ -460,6 +460,34 @@ func buildLessonRecords(lesson *storage.Lesson, showRevoked bool, sortMode SortM
 	return visible, totalRecords, stats, nil
 }
 
+// LessonActivityWithInfo is a lesson activity event with its task title.
+type LessonActivityWithInfo struct {
+	storage.LessonActivity
+	TaskTitle string
+}
+
+// buildLessonActivity returns the lesson's activity log for teachers, or nil
+// for anyone else.
+func buildLessonActivity(lesson *storage.Lesson, isTeacher bool) []LessonActivityWithInfo {
+	if !isTeacher {
+		return nil
+	}
+	events, err := DB.ListLessonActivity(lesson)
+	if err != nil {
+		log.Printf("Error fetching activity for lesson %s: %v", lesson.ID, err)
+		return nil
+	}
+	result := make([]LessonActivityWithInfo, 0, len(events))
+	for _, e := range events {
+		title := e.TaskID
+		if task := AppConfig.GetTask(e.TaskID); task != nil {
+			title = task.Title
+		}
+		result = append(result, LessonActivityWithInfo{LessonActivity: e, TaskTitle: title})
+	}
+	return result
+}
+
 func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	lessonID := vars["lessonID"]
@@ -508,6 +536,7 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 		Capacity         int
 		ShowCutoff       bool
 		Stats            LessonStats
+		Activity         []LessonActivityWithInfo
 	}{
 		Lesson:           lesson,
 		LessonID:         lesson.ID,
@@ -524,6 +553,7 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 		Capacity:         lesson.Capacity,
 		ShowCutoff:       shouldShowCapacityCutoff(lesson, visibleTaskRecords, showRevoked),
 		Stats:            stats,
+		Activity:         buildLessonActivity(lesson, user.IsTeacher),
 	})
 }
 
