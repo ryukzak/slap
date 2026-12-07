@@ -705,6 +705,7 @@ func RenderLessonListHandler(w http.ResponseWriter, r *http.Request) {
 		Lessons        []*storage.Lesson
 		RegisterMode   bool
 		WaitingMessage string
+		QueuedLessons  map[storage.LessonID][]string
 	}{
 		Lessons:        availableLessons,
 		RegisterMode:   registerMode,

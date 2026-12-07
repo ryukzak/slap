@@ -4,8 +4,11 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"regexp"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/ryukzak/slap/src/analytics"
 	"github.com/ryukzak/slap/src/auth"
@@ -64,7 +67,7 @@ func optionalUserSession(r *http.Request) *auth.UserClaims {
 func userSession(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 	user := optionalUserSession(r)
 	if user == nil {
-		renderAuthRequired(w)
+		renderAuthRequired(w, r)
 	}
 	return user
 }
@@ -93,24 +96,50 @@ func studentSession(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 	return userClaim
 }
 
-func renderAuthPageWithError(w http.ResponseWriter, errorMsg string) {
-	renderAuthPage(w, errorMsg, "")
+func renderAuthPageWithError(w http.ResponseWriter, r *http.Request, errorMsg string) {
+	renderAuthPage(w, r, errorMsg, "")
 }
 
-func renderAuthPage(w http.ResponseWriter, errorMsg, resetUserID string) {
+// renderAuthPage renders the sign-in/sign-up page. Both forms carry the
+// request's next (the page to return to), so a failed attempt keeps it.
+func renderAuthPage(w http.ResponseWriter, r *http.Request, errorMsg, resetUserID string) {
 	data := struct {
 		Error       string
 		ResetUserID string
+		Next        string
 	}{
 		Error:       errorMsg,
 		ResetUserID: resetUserID,
+		Next:        localPath(r.FormValue("next")),
 	}
 	renderPage(w, "templates/auth.html", data)
 }
 
+// localPath returns next when it is a path on this site (e.g. "/lesson/x"),
+// and "" otherwise, so a crafted ?next= cannot send a user to another site.
+func localPath(next string) string {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
+		strings.Contains(next, `\`) || strings.IndexFunc(next, unicode.IsControl) >= 0 {
+		return ""
+	}
+	if u, err := url.Parse(next); err != nil || u.Scheme != "" || u.Host != "" {
+		return ""
+	}
+	return next
+}
+
+// afterSignin is where a successful sign-in or sign-up lands: the page the
+// user came from (the form's next), else their dashboard.
+func afterSignin(r *http.Request, userID storage.UserID) string {
+	if next := localPath(r.FormValue("next")); next != "" {
+		return next
+	}
+	return "/user/" + userID
+}
+
 func SignupHandler(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		renderAuthPageWithError(w, "Failed to parse form")
+		renderAuthPageWithError(w, r, "Failed to parse form")
 		return
 	}
 
@@ -119,29 +148,29 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 	username := r.FormValue("username")
 
 	if id == "" || password == "" || username == "" {
-		renderAuthPageWithError(w, "All fields are required")
+		renderAuthPageWithError(w, r, "All fields are required")
 		return
 	}
 
 	if !numericIDRegexp.MatchString(id) {
-		renderAuthPageWithError(w, "ID must contain digits only")
+		renderAuthPageWithError(w, r, "ID must contain digits only")
 		return
 	}
 
 	if err := passwordvalidator.Validate(password, minEntropyBits); err != nil {
-		renderAuthPageWithError(w, fmt.Sprintf("Password error: %v", err))
+		renderAuthPageWithError(w, r, fmt.Sprintf("Password error: %v", err))
 		return
 	}
 
 	_, err := DB.GetUser(id)
 	if err == nil {
-		renderAuthPageWithError(w, "User already exists")
+		renderAuthPageWithError(w, r, "User already exists")
 		return
 	}
 
 	passwordHash, err := bcrypto.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
-		renderAuthPageWithError(w, "Error generating password hash")
+		renderAuthPageWithError(w, r, "Error generating password hash")
 		return
 	}
 
@@ -149,7 +178,7 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 	isTeacher := AppConfig.IsTeacher(id)
 	tokenString, err := JwtAuth.GenerateToken(username, id, true, isTeacher, 0)
 	if err != nil {
-		renderAuthPageWithError(w, "Error generating token")
+		renderAuthPageWithError(w, r, "Error generating token")
 		return
 	}
 
@@ -163,7 +192,7 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := DB.SaveUser(userData); err != nil {
-		renderAuthPageWithError(w, "Error creating user")
+		renderAuthPageWithError(w, r, "Error creating user")
 		log.Printf("Error saving user: %v", err)
 		return
 	}
@@ -172,12 +201,12 @@ func SignupHandler(w http.ResponseWriter, r *http.Request) {
 	analytics.Identify(id, username)
 	analytics.Track(id, "sign_up", map[string]any{"is_teacher": isTeacher})
 	setAuthCookie(w, tokenString)
-	redirectTo(w, r, "/user/"+id)
+	redirectTo(w, r, afterSignin(r, id))
 }
 
 func SigninHandler(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		renderAuthPageWithError(w, "Failed to parse form")
+		renderAuthPageWithError(w, r, "Failed to parse form")
 		return
 	}
 
@@ -185,25 +214,25 @@ func SigninHandler(w http.ResponseWriter, r *http.Request) {
 	password := r.FormValue("password")
 
 	if id == "" || password == "" {
-		renderAuthPageWithError(w, "ID and password are required")
+		renderAuthPageWithError(w, r, "ID and password are required")
 		return
 	}
 
 	if signinLimiter.isLocked(id) {
-		renderAuthPageWithError(w, "Too many failed attempts. Try again later.")
+		renderAuthPageWithError(w, r, "Too many failed attempts. Try again later.")
 		return
 	}
 
 	user, err := DB.GetUser(id)
 	if err != nil {
 		signinLimiter.recordFailure(id)
-		renderAuthPageWithError(w, "Invalid ID or password")
+		renderAuthPageWithError(w, r, "Invalid ID or password")
 		return
 	}
 
 	if err := bcrypto.CompareHashAndPassword(user.PasswordHash, []byte(password)); err != nil {
 		signinLimiter.recordFailure(id)
-		renderAuthPage(w, "Invalid ID or password", id)
+		renderAuthPage(w, r, "Invalid ID or password", id)
 		return
 	}
 
@@ -218,7 +247,7 @@ func SigninHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	tokenString, err := JwtAuth.GenerateToken(user.Username, user.ID, true, isTeacher, user.TokenVersion)
 	if err != nil {
-		renderAuthPageWithError(w, "Error generating token")
+		renderAuthPageWithError(w, r, "Error generating token")
 		return
 	}
 
@@ -226,7 +255,7 @@ func SigninHandler(w http.ResponseWriter, r *http.Request) {
 	analytics.Identify(user.ID, user.Username)
 	analytics.Track(user.ID, "sign_in", map[string]any{"is_teacher": isTeacher})
 	setAuthCookie(w, tokenString)
-	redirectTo(w, r, "/user/"+user.ID)
+	redirectTo(w, r, afterSignin(r, user.ID))
 }
 
 // redirectTo performs a full-page redirect. For HTMX requests it uses HX-Redirect
@@ -250,7 +279,7 @@ func TokenHandler(w http.ResponseWriter, r *http.Request) {
 
 	cookie, err := r.Cookie("user_data")
 	if err != nil {
-		renderAuthPageWithError(w, "No active session")
+		renderAuthPageWithError(w, r, "No active session")
 		return
 	}
 
@@ -276,13 +305,13 @@ func TokenHandler(w http.ResponseWriter, r *http.Request) {
 func SetCookieHandler(w http.ResponseWriter, r *http.Request) {
 	tokenString := r.URL.Query().Get("token")
 	if tokenString == "" {
-		renderAuthPageWithError(w, "Token is required")
+		renderAuthPageWithError(w, r, "Token is required")
 		return
 	}
 
 	claims, err := JwtAuth.ValidateToken(tokenString)
 	if err != nil {
-		renderAuthPageWithError(w, "Invalid or expired token")
+		renderAuthPageWithError(w, r, "Invalid or expired token")
 		return
 	}
 
@@ -306,7 +335,7 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 func getUserClaim(w http.ResponseWriter, r *http.Request) *auth.UserClaims {
 	cookie, err := r.Cookie("user_data")
 	if err != nil {
-		renderAuthRequired(w)
+		renderAuthRequired(w, r)
 		return nil
 	}
 

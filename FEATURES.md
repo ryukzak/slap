@@ -6,15 +6,16 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 - **Sign up**: ID (unique, e.g. student number), display name, password (strength-checked). Always gets the student role.
 - **Teachers**: an ID listed in `teachers` also gets the teacher role. A teacher is also a student. Roles are re-evaluated from config on every sign-in.
-- **Sign in** leads to the user's dashboard; a teacher's dashboard also manages lessons.
+- **Sign in** (and sign up) returns to the page the user came from via `?next=` (the public lesson preview, an "authentication required" page), else leads to the user's dashboard; only local paths are followed. A teacher's dashboard also manages lessons.
 - Changing or resetting a password signs out every other session.
 
 ## Student: tasks
 
-1. Open a task from the profile, read the description, submit a solution or progress note → `submit` record. Records are appended to the task history.
+1. Open a task from the profile, read the description, submit a solution or progress note → `submit` record. Records are appended to the task history. The task page follows the order of work: `// description` (open until the first record, then collapsed), `// variant`, `// submit`, `// register`, `// journal`.
 2. Teacher reviews show inline under the submission they answer. A compact count by status sits next to the task status (e.g. `p:2 f:1 c:1`).
-3. **Variant**: if `variants_file` assigns one, the task page shows `// variant` (between `// register` and `// description`) to the student and teachers; the lesson page shows it in the student's queue-row details. No variant → nothing shown.
-4. **Profile `// your tasks`** shows per task: score, number of real teacher reviews (by someone other than the student), and an activity timeline — one dot per record, colored by type. Hover shows time, action, author, and an excerpt for submits only (never review text). One scale is shown above the list: the student's own activity range, or `course_start`–`course_end` for every student when set.
+3. **Variant**: if `variants_file` assigns one, the task page shows `// variant` (right under `// description`) to the student and teachers; the lesson page shows it in the student's queue-row details. No variant → nothing shown.
+4. **Profile `// your tasks`** shows per task: score, number of real teacher reviews (by someone other than the student), and an activity timeline — one dot per record, colored by type. Hover shows time, action, author, and an excerpt for submits only (never review text). One scale is shown above the list: the student's own activity range, or `course_start`–`course_end` for every student when set. A Queued task also shows its lesson (linked) and the queue position ("#N of M in queue").
+5. **Profile `// lessons`** marks the lessons the student has tasks queued for: `[queued: <task titles>]`.
 
 ## Teacher: check a task outside a lesson
 
@@ -46,7 +47,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 - Students see only their own records; teachers see all.
 - `visible: true` tasks: students also see an excerpt and tags of others' submissions. Full content, reviews and notes stay with the author and teachers.
-- **Public preview** (signed out): teacher, date/time, enrolled count, registration status, description, `[sign in]`. Works as a messenger link preview. No records or controls.
+- **Public preview** (signed out): teacher, date/time, enrolled count, registration status, description, `[sign in]` (returns to the lesson). Works as a messenger link preview. No records or controls.
 - **`[add to calendar]`** serves `/lesson/{id}/calendar.ics`: title `<instance> · @<teacher> · <first description line>` (leading `#` stripped), end = start + `lesson_duration_minutes`, Markdown description prefixed with the time (e.g. `18:00 MSK`), link back. Times are pinned to `SLAP_TZ` with a `VTIMEZONE`. Stable UID per lesson, so re-adding updates the event.
 
 ## Teacher dashboard (`/users`)

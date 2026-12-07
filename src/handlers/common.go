@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -53,6 +54,19 @@ type User struct {
 	// CheckableTasks is this profile's teacher's task white list; nil when
 	// they check every task or a non-teacher views the page.
 	CheckableTasks []config.Task
+	// TaskQueue tells, for each task queued to a lesson, which lesson and
+	// the student's place in its queue; QueuedLessons lists, per lesson, the
+	// titles of the student's tasks queued there.
+	TaskQueue     map[storage.TaskID]*TaskQueueInfo
+	QueuedLessons map[storage.LessonID][]string
+}
+
+// TaskQueueInfo is where a queued task waits: its lesson and the student's
+// place in that lesson's queue (Position 0 when unknown).
+type TaskQueueInfo struct {
+	Lesson   *storage.Lesson
+	Position int
+	Total    int
 }
 
 var JwtAuth *auth.JWTConfig
@@ -65,10 +79,16 @@ var StartTime time.Time
 var PrimaryLoc *time.Location
 var PrimaryTZName string
 
-func renderAuthRequired(w http.ResponseWriter) {
+// renderAuthRequired asks the user to sign in. For a page (a plain GET) the
+// [sign in] link returns there afterwards.
+func renderAuthRequired(w http.ResponseWriter, r *http.Request) {
+	signinURL := "/"
+	if r.Method == http.MethodGet && r.Header.Get("HX-Request") != "true" {
+		signinURL = "/?next=" + url.QueryEscape(r.URL.RequestURI())
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusUnauthorized)
-	renderPage(w, "templates/auth_required.html", nil)
+	renderPage(w, "templates/auth_required.html", struct{ SigninURL string }{signinURL})
 }
 
 // httpError reports a failed request to the user. An htmx request gets the
