@@ -27,3 +27,28 @@ func TestFormatUptime(t *testing.T) {
 		})
 	}
 }
+
+func TestExtractScore(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"10 good", "10"},
+		{"0 rework", "0"},
+		{"-1 late", "-1"},
+		{"  -3", "-3"},
+		{"- not a score", ""},
+		{"good job", ""},
+	}
+	for _, tt := range tests {
+		if got := ExtractScore(tt.in); got != tt.want {
+			t.Errorf("ExtractScore(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestBoldScoreNegative(t *testing.T) {
+	if got, want := BoldScore("-1 late"), "<strong>-1</strong> late"; got != want {
+		t.Errorf("BoldScore = %q, want %q", got, want)
+	}
+}

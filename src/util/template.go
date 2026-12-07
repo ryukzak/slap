@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-var scoreRe = regexp.MustCompile(`^\d+`)
+var scoreRe = regexp.MustCompile(`^-?\d+`)
 
-// ExtractScore returns the leading integer from s (e.g. "10 good" → "10"),
-// or "" if s doesn't start with a number.
+// ExtractScore returns the leading integer from s, sign included (e.g.
+// "10 good" → "10", "-1 late" → "-1"), or "" if s doesn't start with one.
 func ExtractScore(s string) string {
 	return scoreRe.FindString(strings.TrimSpace(s))
 }
