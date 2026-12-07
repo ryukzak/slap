@@ -1,7 +1,8 @@
 # User List Note Column Test
 # Verifies that the /users table marks a student with notes by a count label
 # but never shows note text (it lives in the prompter, so the page can be
-# screen-shared), nor does the CSV export.
+# screen-shared), nor does the CSV export. Clicking the row or the label
+# brings the student's notes up in the prompter.
 #
 # Prerequisites: server running against a fresh DB with default config
 #   (teachers: [{id: "123"}]).
@@ -66,6 +67,10 @@ HTTP 200
 body not contains "{{note_latest}}"
 body not contains "{{note_old}}"
 body contains "notes: 2</span>"
+# Clicking the row focuses the prompter on this student; the notes label
+# also opens the prompter.
+body matches "<tr[^>]*data-prompter-student=\"{{student_id}}\""
+body matches "(?s)data-action=\"open-prompter\"[^>]*>notes: 2</span>"
 
 # Step 6: CSV export does NOT include any note content
 GET {{base_url}}/users/csv

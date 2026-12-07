@@ -354,7 +354,8 @@
       </thead>
       <tbody>
         {{ range $i, $user := .Users }}
-        <tr class="border-b border-gray-800 hover:bg-gray-800">
+        <tr class="border-b border-gray-800 hover:bg-gray-800 cursor-pointer"
+            data-prompter-student="{{$user.ID}}">
           <td class="py-1 pr-2 text-gray-500">
             {{ add $i 1 }}
           </td>
@@ -369,8 +370,9 @@
             <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-purple-800 text-purple-200">Teacher</span>
             {{ end }}
             {{ if $user.Notes }}
-            <span class="users-notes-label ml-1 px-2 py-0.5 rounded-full text-xs bg-yellow-900 text-yellow-200"
-                  title="Teacher notes: read them in the prompter">notes: {{ len $user.Notes }}</span>
+            <span class="users-notes-label ml-1 px-2 py-0.5 rounded-full text-xs bg-yellow-900 text-yellow-200 cursor-pointer"
+                  title="Teacher notes: open them in the prompter"
+                  data-action="open-prompter">notes: {{ len $user.Notes }}</span>
             {{ end }}
           </td>
           {{ range $.Tasks }}

@@ -333,6 +333,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }, true);
 
+  // Students table: a click on a row (outside its links) focuses that
+  // student; the notes label also opens the prompter.
+  document.addEventListener("click", function (e) {
+    var row = e.target.closest("tr[data-prompter-student]");
+    if (!row) return;
+    var link = e.target.closest("a");
+    if (link && row.contains(link)) return;
+    prompterSetFocus(row.getAttribute("data-prompter-student"));
+  });
+
   // Swapped-in lesson records carry fresh hints.
   document.addEventListener("htmx:afterSwap", prompterUpdateHints);
 });

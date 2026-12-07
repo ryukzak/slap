@@ -53,7 +53,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 1. **Activity** — 3 weeks (2 past, 1 future): reviews per past day; future lessons with registered/reviewed counts.
 2. **Course activity** — heatmap, one row per task, one cell per week over the course (`course_start`/`course_end`, or the full record range). Glyph density `░▒▓█` encodes volume relative to the busiest cell, with a "less (1) … more (N)" legend. Hover shows the breakdown by record type.
 3. **Statistics** — per task, each student in one bucket: Checked (reviewed), Queued (registered for a lesson not yet passed), otherwise Pending (including stale registrations); plus no submission. Scores as min/avg/median/max.
-4. **Students table** — per-task cells: score, status badge, compact summary (`p:2 q:1 c:1`).
+4. **Students table** — per-task cells: score, status badge, compact summary (`p:2 q:1 c:1`). Clicking a row shows that student's notes in the teachers' room; the `notes: N` label also opens it.
 5. **`[download csv]`** — last column `Last Interaction`: latest submission or check (not registrations/revokes), `YYYY-MM-DD HH:MM` in `SLAP_TZ`, empty if none. With `report_token`, `/users/csv` is also available via `Authorization: Bearer <token>`.
 
 ## Teacher directory (`/teachers`)
