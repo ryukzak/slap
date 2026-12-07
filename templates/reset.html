@@ -47,7 +47,11 @@
              id="password"
              name="password"
              required
+             aria-describedby="password-hint"
              class="bg-gray-800 border border-gray-700 text-gray-300 text-sm w-full p-2 rounded" />
+      <p id="password-hint" class="password-hint text-xs text-gray-500 mt-1">
+        Use a strong password: 12+ characters mixing upper- and lowercase letters and digits, or 14+ lowercase letters and digits. Repeats and runs like aaa, 123, qwerty count less.
+      </p>
     </div>
     <button type="submit"
             class="bg-blue-800 hover:bg-blue-700 text-xs px-3 py-1 rounded">
