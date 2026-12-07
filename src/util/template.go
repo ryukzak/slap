@@ -8,12 +8,17 @@ import (
 	"time"
 )
 
-var scoreRe = regexp.MustCompile(`^\d+`)
+// scoreRe matches a leading integer. Besides "-", the minus may be an en dash
+// or a minus sign, which phones and editors often substitute for a hyphen.
+var scoreRe = regexp.MustCompile(`^[-\x{2013}\x{2212}]?\d+`)
 
-// ExtractScore returns the leading integer from s (e.g. "10 good" → "10"),
-// or "" if s doesn't start with a number.
+var minusReplacer = strings.NewReplacer("\u2013", "-", "\u2212", "-")
+
+// ExtractScore returns the leading integer from s, sign included (e.g.
+// "10 good" → "10", "-1 late" → "-1", "–1 late" → "-1"), or "" if s doesn't
+// start with one. The sign is always returned as an ASCII "-".
 func ExtractScore(s string) string {
-	return scoreRe.FindString(strings.TrimSpace(s))
+	return minusReplacer.Replace(scoreRe.FindString(strings.TrimSpace(s)))
 }
 
 // BoldScore wraps a leading integer in <strong> if present, returning safe HTML.
