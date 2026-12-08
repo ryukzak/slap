@@ -38,6 +38,7 @@
         hx-target="body"
         hx-swap="outerHTML"
         class="space-y-4">
+    <input type="hidden" name="next" value="{{.Next}}" />
     <div class="mb-4">
       <label for="signin-id" class="block text-sm mb-1">
         ID:
@@ -76,6 +77,7 @@
         hx-target="body"
         hx-swap="outerHTML"
         class="space-y-4">
+    <input type="hidden" name="next" value="{{.Next}}" />
     <div class="mb-4">
       <label for="signup-id" class="block text-sm mb-1">
         ID:
@@ -96,7 +98,12 @@
              id="signup-password"
              name="password"
              required
+             aria-describedby="signup-password-hint"
              class="bg-gray-800 border border-gray-700 text-gray-300 text-sm w-full p-2 rounded" />
+      <p id="signup-password-hint"
+         class="password-hint text-xs text-gray-500 mt-1">
+        Use a strong password: 12+ characters mixing upper- and lowercase letters and digits, or 14+ lowercase letters and digits. Repeats and runs like aaa, 123, qwerty count less.
+      </p>
     </div>
     <div class="mb-4">
       <label for="signup-username" class="block text-sm mb-1">

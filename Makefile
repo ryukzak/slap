@@ -185,6 +185,21 @@ test-hurl:
 	hurl --test $(HURL_VARS) \
 		--variable student_id=$$(date +%s)56 \
 		tests/ui/error-feedback.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)57 \
+		tests/ui/task-page-section-order.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)58 \
+		tests/ui/dashboard-queued-lesson.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)59 \
+		tests/ui/signin-next-redirect.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)60 \
+		tests/ui/header-nav.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)61 \
+		tests/ui/lesson-record-score.hurl
 
 # Build, start server with a temp DB, run Hurl tests, stop server.
 # Usage: make test-hurl-ci [TEST_PORT=18080] [TEACHER_ID=123]

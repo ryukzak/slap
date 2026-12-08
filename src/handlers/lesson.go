@@ -90,6 +90,9 @@ type TaskRecordWithInfo struct {
 	// TaskVisible mirrors config.Task.Visible: when true, non-owner students
 	// viewing this lesson see a content excerpt instead of the "hidden" notice.
 	TaskVisible bool
+	// Score is the student's current score for the task: the latest teacher
+	// review with a score, as on the dashboard; "" when none.
+	Score string
 }
 
 // lessonTags returns the active tags for a student/task pair, filtered to the
@@ -402,6 +405,7 @@ func buildLessonRecords(lesson *storage.Lesson, showRevoked bool, sortMode SortM
 			ReviewRecords:   reviewRecords,
 			JournalRecords:  reverseSlice(allForTask),
 			JournalSummary:  strings.Join(summaryParts, " "),
+			Score:           buildTaskSummary(allForTask).Score,
 			Notes:           getNotes(taskRecord.StudentID),
 			Tags:            lessonTags(taskRecord.StudentID, taskRecord.TaskID),
 			Variant:         AppConfig.GetVariant(taskRecord.StudentID, taskRecord.TaskID),
@@ -509,7 +513,7 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if user == nil {
-		renderPage(w, "templates/lesson_preview.html", struct {
+		renderPage(w, r, "templates/lesson_preview.html", struct {
 			Lesson *storage.Lesson
 		}{
 			Lesson: lesson,
@@ -527,7 +531,7 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	renderPage(w, "templates/lesson.html", struct {
+	renderPage(w, r, "templates/lesson.html", struct {
 		Lesson           *storage.Lesson
 		LessonID         string
 		TeacherID        string
@@ -705,6 +709,7 @@ func RenderLessonListHandler(w http.ResponseWriter, r *http.Request) {
 		Lessons        []*storage.Lesson
 		RegisterMode   bool
 		WaitingMessage string
+		QueuedLessons  map[storage.LessonID][]string
 	}{
 		Lessons:        availableLessons,
 		RegisterMode:   registerMode,

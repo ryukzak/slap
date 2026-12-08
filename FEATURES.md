@@ -4,17 +4,18 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 ## Accounts
 
-- **Sign up**: ID (unique, e.g. student number), display name, password (strength-checked). Always gets the student role.
+- **Sign up**: ID (unique, e.g. student number), display name, password (strength-checked; the rule is shown under every new-password field). Always gets the student role.
 - **Teachers**: an ID listed in `teachers` also gets the teacher role. A teacher is also a student. Roles are re-evaluated from config on every sign-in.
-- **Sign in** leads to the user's dashboard; a teacher's dashboard also manages lessons.
+- **Sign in** (and sign up) returns to the page the user came from via `?next=` (the public lesson preview, an "authentication required" page), else leads to the user's dashboard; only local paths are followed. A teacher's dashboard also manages lessons.
 - Changing or resetting a password signs out every other session.
 
 ## Student: tasks
 
-1. Open a task from the profile, read the description, submit a solution or progress note → `submit` record. Records are appended to the task history.
+1. Open a task from the profile, read the description, submit a solution or progress note → `submit` record. Records are appended to the task history. The task page follows the order of work: `// description` (open until the first record, then collapsed), `// variant`, `// submit`, `// register`, `// journal`.
 2. Teacher reviews show inline under the submission they answer. A compact count by status sits next to the task status (e.g. `p:2 f:1 c:1`).
-3. **Variant**: if `variants_file` assigns one, the task page shows `// variant` (between `// register` and `// description`) to the student and teachers; the lesson page shows it in the student's queue-row details. No variant → nothing shown.
-4. **Profile `// your tasks`** shows per task: score, number of real teacher reviews (by someone other than the student), and an activity timeline — one dot per record, colored by type. Hover shows time, action, author, and an excerpt for submits only (never review text). One scale is shown above the list: the student's own activity range, or `course_start`–`course_end` for every student when set.
+3. **Variant**: if `variants_file` assigns one, the task page shows `// variant` (right under `// description`) to the student and teachers; the lesson page shows it in the student's queue-row details. No variant → nothing shown.
+4. **Profile `// your tasks`** shows per task: score, number of real teacher reviews (by someone other than the student), and an activity timeline — one dot per record, colored by type. Hover shows time, action, author, and an excerpt for submits only (never review text). One scale is shown above the list: the student's own activity range, or `course_start`–`course_end` for every student when set. A Queued task also shows its lesson (linked) and the queue position ("#N of M in queue").
+5. **Profile `// lessons`** marks the lessons the student has tasks queued for: `[queued: <task titles>]`.
 
 ## Teacher: check a task outside a lesson
 
@@ -34,7 +35,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
    - In the task page journal, Queued and Dropped entries link to their lesson (`lesson: <date> @teacher`).
    - A queued student sees "#N of M in queue" (by submit time, revoked excluded). Own rows on the lesson page have a blue border.
    - Revoke (manual or automatic) keeps the dropped attempt in history and re-creates a pending record with the original submit time, so the student keeps their queue place and needn't resubmit.
-4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`.
+4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Each row shows the student's current score for the task (the latest teacher review with a score), to teachers and to that student only. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`, and `sort:` `[submit-ord]` (queue order) / `[task-mix]` / `[student-mix]` (alternate tasks / students) / `[register-ord]` (registration time); hover a sort mode for its meaning.
 5. **Lesson summary** (teacher only, full width, live-updated after each review):
    - counts: checked / queued / dropped / checked outside;
    - score distribution of checked records (min/avg/median/max + per-score table, 0 included — unlike `/users`, which excludes 0);
@@ -46,7 +47,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 - Students see only their own records; teachers see all.
 - `visible: true` tasks: students also see an excerpt and tags of others' submissions. Full content, reviews and notes stay with the author and teachers.
-- **Public preview** (signed out): teacher, date/time, enrolled count, registration status, description, `[sign in]`. Works as a messenger link preview. No records or controls.
+- **Public preview** (signed out): teacher, date/time, enrolled count, registration status, description, `[sign in]` (returns to the lesson). Works as a messenger link preview. No records or controls.
 - **`[add to calendar]`** serves `/lesson/{id}/calendar.ics`: title `<instance> · @<teacher> · <first description line>` (leading `#` stripped), end = start + `lesson_duration_minutes`, Markdown description prefixed with the time (e.g. `18:00 MSK`), link back. Times are pinned to `SLAP_TZ` with a `VTIMEZONE`. Stable UID per lesson, so re-adding updates the event.
 
 ## Teacher dashboard (`/users`)
@@ -64,7 +65,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 ## Teacher notes (prompter)
 
-- Notes are never shown on regular pages, so slap can be screen-shared. They live in `/prompter`, a separate window opened by `[open prompter]` on the dashboard.
+- Notes are never shown on regular pages, so slap can be screen-shared. They live in `/prompter`, a separate window opened by `[teachers' room]` in the header.
 - The prompter follows the student in focus in other slap windows of the same browser (profile, task page, expanded lesson record) and shows all their notes (author, time) plus an add form.
 - With no prompter open, the profile and lesson records show `[teacher notes (N): open prompter]` (count only); `/users` shows `notes: N`.
 - Append-only, shared among all teachers, invisible to students.
@@ -82,4 +83,6 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - All multiline fields support Markdown.
 - A failed action says why: in-page actions (`[register]`, `[submit review]`, `[delete]`) show the reason in a toast and keep what was typed; form submissions show it on an error page with the usual header and `[back]`.
 - Every page header shows the instance `name` (default `slap`).
+- Every signed-in page has the same header nav: `[dashboard]`, `[tags]`, `[settings]`, `[logout]`, plus `[students]`, `[teachers]`, `[teachers' room]` for teachers. The current page shows as plain text; page actions (`[delete]`, `[reset password]`, `[back]`) come first. In the prompt, `~` links to the dashboard and `/@name` to that profile (when the viewer may open it).
+- Status colors are the same on every page: Pending blue, Queued yellow, Checked green, Dropped red, Checked outside teal.
 - `/tags` pages are open to any signed-in user.

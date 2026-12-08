@@ -1,7 +1,10 @@
 {{define "title"}}Lesson - {{ formatDateTime .Lesson.DateTime }}{{end}}
 {{define "home"}}
 {{ if eq .TeacherID .SessionUserID }}
-<span class="text-blue-300">~</span>
+<a class="text-blue-300 hover:text-white" href="/user/{{.TeacherID}}">~</a>
+{{ else if .SessionIsTeacher }}
+<a class="text-blue-300 hover:text-white whitespace-nowrap"
+   href="/user/{{.TeacherID}}">/@{{.Lesson.TeacherName}}</a>
 {{ else }}
 <span class="text-blue-300 whitespace-nowrap">/@{{.Lesson.TeacherName}}</span>
 {{ end }}
@@ -10,13 +13,6 @@
 <span class="text-blue-300">/lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
 {{end}}
 {{define "footer_nav"}}
-{{ if .SessionIsTeacher }}
-<button class="text-blue-400 hover:text-blue-300 text-xs"
-        type="button"
-        data-action="open-prompter">
-  [teachers' room]
-</button>
-{{ end }}
 {{ if eq .Lesson.TeacherID .SessionUserID }}
 <button class="text-red-400 hover:text-red-300 text-xs"
         type="button"
@@ -26,7 +22,6 @@
   [delete]
 </button>
 {{ end }}
-<a class="text-blue-400 hover:text-blue-300" href="/logout">[logout]</a>
 {{end}}
 {{define "content"}}
 {{ if .SessionIsTeacher }}
@@ -99,7 +94,7 @@
         {{ end }}
       </div>
     </div>
-    <div class="text-xs markdown pt-4">
+    <div class="text-sm markdown pt-4">
       {{.Lesson.Description | markdown}}
     </div>
   </div>
@@ -241,30 +236,37 @@
       <a class="text-blue-400 hover:text-blue-300"
          href="?showRevoked=true&sort={{.SortMode}}">[show all]</a>
       {{ end }}
-      <span class="text-gray-600">|</span>
+      <span class="text-gray-600">sort:</span>
       {{ if eq (printf "%s" .SortMode) "submit-ord" }}
-      submit-ord
+      <span class="text-gray-200" title="Queue order: by submission time">[submit-ord]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=submit-ord">submit-ord</a>
+         title="Queue order: by submission time"
+         href="?showRevoked={{.ShowRevoked}}&sort=submit-ord">[submit-ord]</a>
       {{ end }}
       {{ if eq (printf "%s" .SortMode) "task-mix" }}
-      task-mix
+      <span class="text-gray-200"
+            title="Alternate tasks: one row of each task in turn">[task-mix]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=task-mix">task-mix</a>
+         title="Alternate tasks: one row of each task in turn"
+         href="?showRevoked={{.ShowRevoked}}&sort=task-mix">[task-mix]</a>
       {{ end }}
       {{ if eq (printf "%s" .SortMode) "student-mix" }}
-      student-mix
+      <span class="text-gray-200"
+            title="Alternate students: one row per student in turn">[student-mix]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=student-mix">student-mix</a>
+         title="Alternate students: one row per student in turn"
+         href="?showRevoked={{.ShowRevoked}}&sort=student-mix">[student-mix]</a>
       {{ end }}
       {{ if eq (printf "%s" .SortMode) "register-ord" }}
-      register-ord
+      <span class="text-gray-200"
+            title="By the time each task was registered for this lesson">[register-ord]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=register-ord">register-ord</a>
+         title="By the time each task was registered for this lesson"
+         href="?showRevoked={{.ShowRevoked}}&sort=register-ord">[register-ord]</a>
       {{ end }}
     </span>
   </div>
@@ -293,7 +295,7 @@
         {{ else if eq .Action "revoke" }}
         <span class="text-red-400 w-16">drop</span>
         {{ else if eq .Action "reviewed" }}
-        <span class="text-teal-400 w-16">check</span>
+        <span class="text-green-400 w-16">check</span>
         {{ end }}
         <a class="text-blue-400 hover:text-blue-300 truncate"
            href="/user/{{.StudentID}}/task/{{.TaskID}}">{{.TaskTitle}}</a>

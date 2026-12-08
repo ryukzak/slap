@@ -156,6 +156,7 @@ func init() {
 			return util.FormatUptime(time.Since(handlers.StartTime))
 		},
 		"formatUptime": util.FormatUptime,
+		"sessionNav":   handlers.NoSessionNav,
 	}
 
 	templates = template.Must(template.New("").Funcs(funcMap).ParseGlob("templates/partials/*.html"))

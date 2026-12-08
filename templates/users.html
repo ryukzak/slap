@@ -2,11 +2,6 @@
 {{ define "header" }}
 <span class="text-blue-300">/students</span>
 {{ end }}
-{{ define "footer_nav" }}
-<a class="text-blue-400 hover:text-blue-300" href="/teachers">[teachers]</a>
-<a class="text-blue-400 hover:text-blue-300" href="/tags">[tags]</a>
-<a class="text-blue-400 hover:text-blue-300" href="/logout">[logout]</a>
-{{ end }}
 {{ define "content" }}
 {{ if .Timeline }}
 <section class="mb-8">
@@ -217,13 +212,13 @@
       </div>
       {{ end }}
       {{ if $ts.Queued }}
-      <div class="bg-purple-800"
+      <div class="bg-yellow-700"
            style="width: {{ pct $ts.Queued $.StudentCount }}%"
            title="Queued: {{$ts.Queued}}">
       </div>
       {{ end }}
       {{ if $ts.Checked }}
-      <div class="bg-teal-800"
+      <div class="bg-green-800"
            style="width: {{ pct $ts.Checked $.StudentCount }}%"
            title="Checked: {{$ts.Checked}}">
       </div>
@@ -239,8 +234,8 @@
     </div>
     <div class="text-xs text-gray-500 mt-0.5">
       {{ if $ts.Pending }}<span class="text-blue-400">pending:{{$ts.Pending}}</span> {{ end }}
-      {{ if $ts.Queued }}<span class="text-purple-400">queued:{{$ts.Queued}}</span> {{ end }}
-      {{ if $ts.Checked }}<span class="text-teal-400">checked:{{$ts.Checked}}</span> {{ end }}
+      {{ if $ts.Queued }}<span class="text-yellow-400">queued:{{$ts.Queued}}</span> {{ end }}
+      {{ if $ts.Checked }}<span class="text-green-400">checked:{{$ts.Checked}}</span> {{ end }}
       {{ if $ts.Scores }}<span class="text-gray-500">(min:{{$ts.Scores.Min}}&nbsp;avg:{{ printf "%.1f" $ts.Scores.Avg }}&nbsp;med:{{ printf "%.1f" $ts.Scores.Median }}&nbsp;max:{{$ts.Scores.Max}})</span>{{ end }}
     </div>
   </div>
@@ -383,7 +378,7 @@
               {{ if and $td.Score (ne $td.Score "0") }}
               <span class="text-green-300">{{$td.Score}}</span>
               {{ end }}
-            <span class="{{ if eq $td.Status "reviewed" }}text-teal-400{{ else if eq $td.Status "register" }}text-purple-400{{ else }}text-blue-400{{ end }}">
+            <span class="{{ if eq $td.Status "reviewed" }}text-green-400{{ else if eq $td.Status "register" }}text-yellow-400{{ else }}text-blue-400{{ end }}">
             {{ if eq $td.Status "reviewed" }}Checked{{ else if eq $td.Status "register" }}Queued{{ else }}Pending{{ end }}
             </span>
             {{ if $td.Summary }}

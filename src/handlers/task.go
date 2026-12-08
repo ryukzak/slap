@@ -166,7 +166,7 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	model.JournalSummary = strings.Join(parts, " ")
 
-	renderPage(w, "templates/task.html", model)
+	renderPage(w, r, "templates/task.html", model)
 }
 
 // waitingPeriodRemaining returns how long until the student may re-register the
@@ -202,7 +202,7 @@ func formatWaitingMessage(remaining time.Duration) string {
 func AddTaskRecordHandler(w http.ResponseWriter, r *http.Request) {
 	user := userSession(w, r)
 	if user == nil {
-		renderAuthRequired(w)
+		renderAuthRequired(w, r)
 		return
 	}
 

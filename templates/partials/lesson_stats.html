@@ -2,9 +2,9 @@
 {{ if $total }}
 <div class="text-xs p-4 border border-gray-800 rounded w-full">
   <div class="text-gray-400">
-    <span class="text-teal-400">checked: {{.Stats.Checked}}</span>
+    <span class="text-green-400">checked: {{.Stats.Checked}}</span>
     <span class="text-gray-600">·</span>
-    <span class="text-purple-400">queued: {{.Stats.Queued}}</span>
+    <span class="text-yellow-400">queued: {{.Stats.Queued}}</span>
     <span class="text-gray-600">·</span>
     <span class="text-red-400">dropped: {{.Stats.Dropped}}</span>
     {{ if .Stats.CheckedElsewhere }}

@@ -25,6 +25,9 @@
       {{ if eq $record.Type "revoke" }}Dropped{{ else if eq $record.Type "reviewed" }}Checked{{ else if eq $record.Type "checked_elsewhere" }}Checked outside{{ else }}{{$record.Type}}{{ end }}
       </span>
       {{ end }}
+      {{ if and $record.Score (or $.SessionIsTeacher (eq $record.StudentID $.SessionUserID)) }}
+      <span class="lesson-record-score text-xs text-gray-500 flex-shrink-0">score: <span class="text-green-300">{{$record.Score}}</span></span>
+      {{ end }}
       <span class="text-sm flex-shrink-0">@{{$record.AuthorName}}</span>
       <button class="text-blue-400 hover:text-blue-300 text-xs flex-shrink-0"
               type="button"
@@ -82,7 +85,7 @@
             <span class="text-green-400">Checked</span>
             {{ end }}
           </div>
-          <div class="markdown text-xs">
+          <div class="markdown text-sm">
             {{ markdown $jr.Content }}
           </div>
         </li>
@@ -104,7 +107,7 @@
         </span>
         <span class="text-xs text-gray-500">{{ formatDateTime .CreatedAt }}</span>
       </div>
-      <div class="text-xs markdown">
+      <div class="text-sm markdown">
         {{ markdown .Content }}
       </div>
     </div>
@@ -115,7 +118,7 @@
     <div class="text-xs text-gray-400 mb-2">
       // task submission
     </div>
-    <div class="text-xs markdown">
+    <div class="text-sm markdown">
       {{ markdown $record.Content }}
     </div>
     <div class="text-xs text-gray-500 mt-2">
@@ -137,7 +140,7 @@
     <div class="text-xs text-gray-500 mb-1">
       // review by @{{$rev.AuthorName}} · {{ formatDateTime $rev.CreatedAt }}
     </div>
-    <div class="text-xs markdown">
+    <div class="text-sm markdown">
       {{ markdown $rev.Content }}
     </div>
     {{ end }}

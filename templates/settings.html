@@ -86,7 +86,12 @@
                id="new_password"
                name="new_password"
                required
+               aria-describedby="new-password-hint"
                class="bg-gray-800 border border-gray-700 text-gray-300 text-sm w-full p-2 rounded" />
+        <p id="new-password-hint"
+           class="password-hint text-xs text-gray-500 mt-1">
+          Use a strong password: 12+ characters mixing upper- and lowercase letters and digits, or 14+ lowercase letters and digits. Repeats and runs like aaa, 123, qwerty count less.
+        </p>
       </div>
       <button type="submit"
               class="bg-blue-800 hover:bg-blue-700 text-xs px-3 py-1 rounded">
@@ -95,8 +100,4 @@
     </form>
   </div>
 </div>
-{{end}}
-{{define "footer_nav"}}
-<a class="text-blue-400 hover:text-blue-300" href="/user/{{.UserID}}">[back]</a>
-<a class="text-blue-400 hover:text-blue-300" href="/logout">[logout]</a>
 {{end}}

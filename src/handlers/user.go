@@ -389,6 +389,8 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	taskPreview := make(map[storage.TaskID]*storage.TaskRecord)
 	taskTags := make(map[storage.TaskID][]storage.Tag)
 	taskSummaries := make(map[storage.TaskID]TaskSummary)
+	taskQueue := make(map[storage.TaskID]*TaskQueueInfo)
+	queuedLessons := make(map[storage.LessonID][]string)
 	for _, task := range AppConfig.Tasks {
 		rec, err := DB.LatestTaskRecord(profileUserID, task.ID)
 		if err != nil {
@@ -397,6 +399,15 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if rec != nil {
 			taskStatuses[task.ID] = rec.Type
+		}
+		if rec != nil && rec.Type == storage.RegisterRecord && rec.LessonID != "" {
+			if lesson, err := DB.GetLesson(rec.LessonID); err != nil {
+				log.Printf("Error fetching queued lesson %s for user %s task %s: %v", rec.LessonID, profileUserID, task.ID, err)
+			} else {
+				pos, total := queuePosition(lesson, profileUserID, task.ID, SortBySubmitOrd)
+				taskQueue[task.ID] = &TaskQueueInfo{Lesson: lesson, Position: pos, Total: total}
+				queuedLessons[lesson.ID] = append(queuedLessons[lesson.ID], task.Title)
+			}
 		}
 		records, err := DB.ListTaskRecords(profileUserID, task.ID)
 		if err != nil {
@@ -514,6 +525,8 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		CheckedTasks:             checkedTasks,
 		CheckedTask:              checkedTask,
 		CheckableTasks:           checkableTasks,
+		TaskQueue:                taskQueue,
+		QueuedLessons:            queuedLessons,
 	}
 
 	// Load lessons for all users
@@ -533,7 +546,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	renderPage(w, "templates/user.html", user)
+	renderPage(w, r, "templates/user.html", user)
 }
 
 // AddUserNoteHandler appends a teacher's note about a user. Teacher-only;
@@ -1038,7 +1051,7 @@ func UserListHandler(w http.ResponseWriter, r *http.Request) {
 	// snapping shut on the resulting page reload.
 	courseActivity.Expanded = activityStepParam != ""
 
-	renderPage(w, "templates/users.html", struct {
+	renderPage(w, r, "templates/users.html", struct {
 		SessionUserID  string
 		Users          []UserTableRow
 		Tasks          []config.Task

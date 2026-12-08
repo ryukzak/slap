@@ -1,34 +1,19 @@
 {{ define "title"}}User Profile{{ end }}
 {{ define "home"}}
 {{ if eq .ID .SessionUserID }}
-<span class="text-blue-300">~</span>
+<a class="text-blue-300 hover:text-white" href="/user/{{.ID}}">~</a>
 {{ else }}
-<span class="text-blue-300 whitespace-nowrap">/@{{.Username}}</span>
+<a class="text-blue-300 hover:text-white whitespace-nowrap"
+   href="/user/{{.ID}}">/@{{.Username}}</a>
 {{ end }}
 {{end}}
 {{ define "header"}}
 {{ if eq .ID .SessionUserID }}<span class="text-blue-300">/dashboard</span>{{ end }}
 {{end}}
 {{define "footer_nav"}}
-{{ if .SessionIsTeacher }}
-<a class="text-blue-400 hover:text-blue-300" href="/users">[students]</a>
-<a class="text-blue-400 hover:text-blue-300" href="/teachers">[teachers]</a>
-{{ if eq .ID .SessionUserID }}
-<button class="text-blue-400 hover:text-blue-300 text-xs"
-        type="button"
-        data-action="open-prompter">
-  [teachers' room]
-</button>
-{{ end }}
-{{ end }}
-<a class="text-blue-400 hover:text-blue-300" href="/tags">[tags]</a>
-{{ if eq .ID .SessionUserID }}
-<a class="text-blue-400 hover:text-blue-300"
-   href="/user/{{.ID}}/settings">[settings]</a>
-{{ else if .SessionIsTeacher }}
+{{ if and .SessionIsTeacher (ne .ID .SessionUserID) }}
 <a class="text-red-400 hover:text-red-300" href="/user/{{.ID}}/reset">[reset password]</a>
 {{ end }}
-<a class="text-blue-400 hover:text-blue-300" href="/logout">[logout]</a>
 {{ end }}
 {{ define "content"}}
 {{ if and .SessionIsTeacher .IsStudent (ne .ID .SessionUserID) }}
@@ -145,6 +130,13 @@
         {{ end }}
       </span>
     </a>
+    {{ with index $.TaskQueue .ID }}
+    <div class="px-1 text-xs flex flex-wrap items-center gap-x-2">
+      <a class="dashboard-task-lesson text-yellow-400 hover:text-yellow-300"
+         href="/lesson/{{.Lesson.ID}}">lesson: {{ formatDateTime .Lesson.DateTime }} @{{.Lesson.TeacherName}}</a>
+      {{ if .Position }}<span class="text-gray-500">#{{.Position}} of {{.Total}} in queue</span>{{ end }}
+    </div>
+    {{ end }}
     {{ if $summary.Timeline }}
     <div class="px-1 mt-1">
       <div class="relative h-2 bg-gray-800 rounded">
