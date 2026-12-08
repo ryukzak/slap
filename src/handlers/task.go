@@ -23,18 +23,18 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	userIDFromURL := vars["userID"]
 	if userIDFromURL != user.ID && !user.IsTeacher {
-		http.Error(w, "Unauthorized: You can only view tasks for your own profile", http.StatusForbidden)
+		httpError(w, r, "Unauthorized: You can only view tasks for your own profile", http.StatusForbidden)
 		return
 	}
 	taskID := vars["taskID"]
 	if taskID == "" {
-		http.Error(w, "Task ID is required", http.StatusBadRequest)
+		httpError(w, r, "Task ID is required", http.StatusBadRequest)
 		return
 	}
 
 	task := AppConfig.GetTask(taskID)
 	if task == nil {
-		http.Error(w, "Task not found", http.StatusNotFound)
+		httpError(w, r, "Task not found", http.StatusNotFound)
 		return
 	}
 
@@ -209,22 +209,22 @@ func AddTaskRecordHandler(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	userIDFromURL, taskID := vars["userID"], vars["taskID"]
 	if userIDFromURL != user.ID && !user.IsTeacher {
-		http.Error(w, "Unauthorized: You can only add records to your own tasks", http.StatusForbidden)
+		httpError(w, r, "Unauthorized: You can only add records to your own tasks", http.StatusForbidden)
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 	content := r.PostForm.Get("content")
 	if content == "" {
-		http.Error(w, "Record content is required", http.StatusBadRequest)
+		httpError(w, r, "Record content is required", http.StatusBadRequest)
 		return
 	}
 	const maxContentLength = 64 * 1024 // 64 KB
 	if len(content) > maxContentLength {
-		http.Error(w, "Record content exceeds maximum allowed length", http.StatusBadRequest)
+		httpError(w, r, "Record content exceeds maximum allowed length", http.StatusBadRequest)
 		return
 	}
 
@@ -242,7 +242,7 @@ func AddTaskRecordHandler(w http.ResponseWriter, r *http.Request) {
 		record.Type = storage.SubmitRecord
 	}
 	if record.Type == storage.ReviewedRecord && !AppConfig.CanCheck(user.ID, taskID) {
-		http.Error(w, "Forbidden: you are not allowed to check this task", http.StatusForbidden)
+		httpError(w, r, "Forbidden: you are not allowed to check this task", http.StatusForbidden)
 		return
 	}
 
@@ -287,7 +287,7 @@ func AddTaskRecordHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := DB.AppendTaskRecord(record); err != nil {
 		log.Printf("action=add_task_record author=%s student=%s task=%s type=%s error=%v", user.ID, userIDFromURL, taskID, record.Type, err)
-		http.Error(w, "Failed to save journal record", http.StatusInternalServerError)
+		httpError(w, r, "Failed to save journal record", http.StatusInternalServerError)
 		return
 	}
 

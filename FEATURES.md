@@ -80,5 +80,6 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 - Teachers see all profiles, tasks and statuses; students see their own submissions plus lessons and schedules.
 - All multiline fields support Markdown.
+- A failed action says why: in-page actions (`[register]`, `[submit review]`, `[delete]`) show the reason in a toast and keep what was typed; form submissions show it on an error page with the usual header and `[back]`.
 - Every page header shows the instance `name` (default `slap`).
 - `/tags` pages are open to any signed-in user.

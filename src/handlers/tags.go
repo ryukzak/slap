@@ -147,7 +147,7 @@ func TagsIndexHandler(w http.ResponseWriter, r *http.Request) {
 	users, err := DB.ListUsers()
 	if err != nil {
 		log.Printf("Error listing users: %v", err)
-		http.Error(w, "Failed to list users", http.StatusInternalServerError)
+		httpError(w, r, "Failed to list users", http.StatusInternalServerError)
 		return
 	}
 
@@ -215,7 +215,7 @@ func TagDetailHandler(w http.ResponseWriter, r *http.Request) {
 	users, err := DB.ListUsers()
 	if err != nil {
 		log.Printf("Error listing users: %v", err)
-		http.Error(w, "Failed to list users", http.StatusInternalServerError)
+		httpError(w, r, "Failed to list users", http.StatusInternalServerError)
 		return
 	}
 

@@ -1,0 +1,23 @@
+{{define "title"}}Error - SLAP{{end}}
+{{define "header"}}
+<span class="text-blue-300">/error</span>
+{{end}}
+{{define "footer_nav"}}
+<button class="text-blue-400 hover:text-blue-300 text-xs"
+        type="button"
+        data-action="history-back">
+  [back]
+</button>
+{{end}}
+{{define "content"}}
+<div class="container mx-auto p-4 max-w-lg">
+  <div class="bg-red-900 border border-red-700 text-red-100 px-4 py-3 rounded mb-6">
+    <p class="font-bold">
+      Error {{.Status}}
+    </p>
+    <p>
+      {{.Message}}
+    </p>
+  </div>
+</div>
+{{end}}

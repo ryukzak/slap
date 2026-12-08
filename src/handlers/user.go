@@ -367,13 +367,13 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 
 	profileUserID := mux.Vars(r)["userID"]
 	if profileUserID == "" {
-		http.Error(w, "User ID is required", http.StatusBadRequest)
+		httpError(w, r, "User ID is required", http.StatusBadRequest)
 		return
 	}
 
 	// Students can only view their own profile
 	if profileUserID != sessionUser.ID && !sessionUser.IsTeacher {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		httpError(w, r, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -381,7 +381,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	dbUser, err := DB.GetUser(profileUserID)
 	if err != nil || dbUser == nil {
 		log.Printf("User %s not found in database: %v", profileUserID, err)
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 
@@ -440,7 +440,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 			eval, err := evaluator.EvaluateForStudent(rule, now, getCheckedTime)
 			if err != nil {
 				log.Printf("Error evaluating rule %s for user %s: %v", rule.Name, profileUserID, err)
-				http.Error(w, "Failed to evaluate score rules", http.StatusInternalServerError)
+				httpError(w, r, "Failed to evaluate score rules", http.StatusInternalServerError)
 				return
 			}
 
@@ -546,22 +546,22 @@ func AddUserNoteHandler(w http.ResponseWriter, r *http.Request) {
 
 	profileUserID := mux.Vars(r)["userID"]
 	if profileUserID == "" {
-		http.Error(w, "User ID is required", http.StatusBadRequest)
+		httpError(w, r, "User ID is required", http.StatusBadRequest)
 		return
 	}
 
 	if _, err := DB.GetUser(profileUserID); err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
+		httpError(w, r, "User not found", http.StatusNotFound)
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		httpError(w, r, "Failed to parse form", http.StatusBadRequest)
 		return
 	}
 	content := strings.TrimSpace(r.FormValue("note"))
 	if content == "" {
-		http.Error(w, "Note cannot be empty", http.StatusBadRequest)
+		httpError(w, r, "Note cannot be empty", http.StatusBadRequest)
 		return
 	}
 
@@ -572,7 +572,7 @@ func AddUserNoteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := DB.AddUserNote(profileUserID, note); err != nil {
 		log.Printf("action=add_user_note teacher=%s user=%s error=%v", sessionUser.ID, profileUserID, err)
-		http.Error(w, "Failed to add note", http.StatusInternalServerError)
+		httpError(w, r, "Failed to add note", http.StatusInternalServerError)
 		return
 	}
 
@@ -689,7 +689,7 @@ func UserListHandler(w http.ResponseWriter, r *http.Request) {
 	users, err := DB.ListUsers()
 	if err != nil {
 		log.Printf("Error listing users: %v", err)
-		http.Error(w, "Failed to list users", http.StatusInternalServerError)
+		httpError(w, r, "Failed to list users", http.StatusInternalServerError)
 		return
 	}
 
