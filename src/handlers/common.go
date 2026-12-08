@@ -110,6 +110,12 @@ func renderPage(w http.ResponseWriter, pageFile string, data any) {
 }
 
 func UserLineHandler(w http.ResponseWriter, r *http.Request) {
+	// Signed-out pages (sign-in, lesson preview) load the user line too: with
+	// no session cookie the line is empty. An error here would pop the
+	// request-error toast on every signed-out page.
+	if _, err := r.Cookie("user_data"); err != nil {
+		return
+	}
 	userClaim := getUserClaim(w, r)
 	if userClaim == nil {
 		return

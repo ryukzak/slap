@@ -5,6 +5,8 @@
 #   2. An htmx request that fails gets the plain message, which the page shows
 #      in the #request-error toast (htmx itself leaves the page untouched).
 #   3. Every page carries the #request-error toast container.
+#   4. Signed-out pages load the header user line without an error, so they
+#      never show the toast.
 #
 # Prerequisites: server running with default config (teachers: [{id: "123"}]).
 # Run: hurl --test \
@@ -12,6 +14,13 @@
 #   --variable student_id=$(date +%s) \
 #   --variable teacher_id=123 \
 #   tests/ui/error-feedback.hurl
+
+# Step 0: Signed out, the header user line is empty, not an error
+GET {{base_url}}/parts/user-line
+
+HTTP 200
+[Asserts]
+body not contains "Authentication required"
 
 # Step 1: Sign in as teacher (signed up by earlier tests)
 POST {{base_url}}/signin
