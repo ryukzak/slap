@@ -16,7 +16,7 @@ func PrompterHandler(w http.ResponseWriter, r *http.Request) {
 	if sessionUser == nil {
 		return
 	}
-	renderPage(w, "templates/prompter.html", struct {
+	renderPage(w, r, "templates/prompter.html", struct {
 		SessionUserID string
 	}{
 		SessionUserID: sessionUser.ID,

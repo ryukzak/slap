@@ -35,7 +35,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
    - In the task page journal, Queued and Dropped entries link to their lesson (`lesson: <date> @teacher`).
    - A queued student sees "#N of M in queue" (by submit time, revoked excluded). Own rows on the lesson page have a blue border.
    - Revoke (manual or automatic) keeps the dropped attempt in history and re-creates a pending record with the original submit time, so the student keeps their queue place and needn't resubmit.
-4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`.
+4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Each row shows the student's current score for the task (the latest teacher review with a score), to teachers and to that student only. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`.
 5. **Lesson summary** (teacher only, full width, live-updated after each review):
    - counts: checked / queued / dropped / checked outside;
    - score distribution of checked records (min/avg/median/max + per-score table, 0 included — unlike `/users`, which excludes 0);
@@ -65,7 +65,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 ## Teacher notes (prompter)
 
-- Notes are never shown on regular pages, so slap can be screen-shared. They live in `/prompter`, a separate window opened by `[open prompter]` on the dashboard.
+- Notes are never shown on regular pages, so slap can be screen-shared. They live in `/prompter`, a separate window opened by `[teachers' room]` in the header.
 - The prompter follows the student in focus in other slap windows of the same browser (profile, task page, expanded lesson record) and shows all their notes (author, time) plus an add form.
 - With no prompter open, the profile and lesson records show `[teacher notes (N): open prompter]` (count only); `/users` shows `notes: N`.
 - Append-only, shared among all teachers, invisible to students.
@@ -83,4 +83,6 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - All multiline fields support Markdown.
 - A failed action says why: in-page actions (`[register]`, `[submit review]`, `[delete]`) show the reason in a toast and keep what was typed; form submissions show it on an error page with the usual header and `[back]`.
 - Every page header shows the instance `name` (default `slap`).
+- Every signed-in page has the same header nav: `[dashboard]`, `[tags]`, `[settings]`, `[logout]`, plus `[students]`, `[teachers]`, `[teachers' room]` for teachers. The current page shows as plain text; page actions (`[delete]`, `[reset password]`, `[back]`) come first. In the prompt, `~` links to the dashboard and `/@name` to that profile (when the viewer may open it).
+- Status colors are the same on every page: Pending blue, Queued yellow, Checked green, Dropped red, Checked outside teal.
 - `/tags` pages are open to any signed-in user.

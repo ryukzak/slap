@@ -88,7 +88,7 @@ func renderAuthRequired(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusUnauthorized)
-	renderPage(w, "templates/auth_required.html", struct{ SigninURL string }{signinURL})
+	renderPage(w, r, "templates/auth_required.html", struct{ SigninURL string }{signinURL})
 }
 
 // httpError reports a failed request to the user. An htmx request gets the
@@ -101,7 +101,7 @@ func httpError(w http.ResponseWriter, r *http.Request, msg string, code int) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
-	renderPage(w, "templates/error.html", struct {
+	renderPage(w, r, "templates/error.html", struct {
 		Status  int
 		Message string
 	}{
@@ -110,13 +110,58 @@ func httpError(w http.ResponseWriter, r *http.Request, msg string, code int) {
 	})
 }
 
-func renderPage(w http.ResponseWriter, pageFile string, data any) {
+// Nav is the header nav of a signed-in user: the same role-based links on
+// every page, with the current page shown as text instead of a link.
+type Nav struct {
+	UserID storage.UserID
+	Links  []NavLink
+}
+
+// NavLink is one nav entry: a link, or (Prompter) the [teachers' room]
+// button that opens the prompter window.
+type NavLink struct {
+	Label    string
+	Href     string
+	Prompter bool
+	Current  bool
+}
+
+// NoSessionNav is the layout's sessionNav until renderPage binds it to the
+// request: no nav.
+func NoSessionNav() *Nav { return nil }
+
+func sessionNav(r *http.Request) *Nav {
+	user := optionalUserSession(r)
+	if user == nil {
+		return nil
+	}
+	home := "/user/" + user.ID
+	link := func(label, href string) NavLink {
+		return NavLink{Label: label, Href: href, Current: r.URL.Path == href}
+	}
+	links := []NavLink{link("dashboard", home)}
+	if user.IsTeacher {
+		links = append(links,
+			link("students", "/users"),
+			link("teachers", "/teachers"),
+			NavLink{Prompter: true})
+	}
+	links = append(links,
+		link("tags", "/tags"),
+		link("settings", home+"/settings"),
+		link("logout", "/logout"))
+	return &Nav{UserID: user.ID, Links: links}
+}
+
+func renderPage(w http.ResponseWriter, r *http.Request, pageFile string, data any) {
 	t, err := BaseTemplates.Clone()
 	if err != nil {
 		http.Error(w, "Failed to clone template", http.StatusInternalServerError)
 		log.Printf("Template clone error: %v", err)
 		return
 	}
+	nav := sessionNav(r)
+	t.Funcs(template.FuncMap{"sessionNav": func() *Nav { return nav }})
 	t, err = t.ParseFiles(pageFile)
 	if err != nil {
 		http.Error(w, "Failed to parse template", http.StatusInternalServerError)

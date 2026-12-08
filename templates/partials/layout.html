@@ -109,12 +109,35 @@
           <span hx-trigger="load" hx-get="/parts/user-line"></span>
           <a class="slap-name font-bold text-white" href="/">{{slapName}}</a>
           <span class="text-gray-500">:</span>
-          {{block "home" .}}<span class="text-blue-300">~</span>{{end}}
+          {{block "home" .}}
+          {{ with sessionNav }}
+          <a class="text-blue-300 hover:text-white" href="/user/{{.UserID}}">~</a>
+        {{ else }}
+          <span class="text-blue-300">~</span>
+          {{ end }}
+          {{end}}
           {{block "header" .}}{{end}}
           <span id="prompt-char" class="text-gray-500 pl-1">$</span>
         </div>
+        <!-- page actions first, then the same role-based nav on every page -->
         <nav class="slap-nav flex flex-wrap items-center gap-x-4">
-          {{block "footer_nav" .}}{{end}} {{block "header_actions" .}}{{end}}
+          {{block "footer_nav" .}}{{end}}
+          {{ with sessionNav }}
+          {{ range .Links }}
+          {{ if .Current }}
+          <span class="slap-nav-current text-gray-200">[{{.Label}}]</span>
+          {{ else if .Prompter }}
+          <button class="text-blue-400 hover:text-blue-300 text-xs"
+                  type="button"
+                  data-action="open-prompter">
+            [teachers' room]
+          </button>
+        {{ else }}
+          <a class="text-blue-400 hover:text-blue-300" href="{{.Href}}">[{{.Label}}]</a>
+          {{ end }}
+          {{ end }}
+          {{ end }}
+          {{block "header_actions" .}}{{end}}
         </nav>
       </div>
       <!-- build info -->
