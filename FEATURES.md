@@ -4,7 +4,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 
 ## Accounts
 
-- **Sign up**: ID (unique, e.g. student number), display name, password (strength-checked). Always gets the student role.
+- **Sign up**: ID (unique, e.g. student number), display name, password (strength-checked; the rule is shown under every new-password field). Always gets the student role.
 - **Teachers**: an ID listed in `teachers` also gets the teacher role. A teacher is also a student. Roles are re-evaluated from config on every sign-in.
 - **Sign in** (and sign up) returns to the page the user came from via `?next=` (the public lesson preview, an "authentication required" page), else leads to the user's dashboard; only local paths are followed. A teacher's dashboard also manages lessons.
 - Changing or resetting a password signs out every other session.
@@ -35,7 +35,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
    - In the task page journal, Queued and Dropped entries link to their lesson (`lesson: <date> @teacher`).
    - A queued student sees "#N of M in queue" (by submit time, revoked excluded). Own rows on the lesson page have a blue border.
    - Revoke (manual or automatic) keeps the dropped attempt in history and re-creates a pending record with the original submit time, so the student keeps their queue place and needn't resubmit.
-4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Each row shows the student's current score for the task (the latest teacher review with a score), to teachers and to that student only. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`.
+4. **Run the lesson**: open the queue, review tasks one by one. Reviews are timestamped. Each row shows the student's current score for the task (the latest teacher review with a score), to teachers and to that student only. Controls: `[revoke all]`, `[show all]` (revoked and checked-outside rows), `[open all]`, and `sort:` `[submit-ord]` (queue order) / `[task-mix]` / `[student-mix]` (alternate tasks / students) / `[register-ord]` (registration time); hover a sort mode for its meaning.
 5. **Lesson summary** (teacher only, full width, live-updated after each review):
    - counts: checked / queued / dropped / checked outside;
    - score distribution of checked records (min/avg/median/max + per-score table, 0 included — unlike `/users`, which excludes 0);

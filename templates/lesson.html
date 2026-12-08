@@ -94,7 +94,7 @@
         {{ end }}
       </div>
     </div>
-    <div class="text-xs markdown pt-4">
+    <div class="text-sm markdown pt-4">
       {{.Lesson.Description | markdown}}
     </div>
   </div>
@@ -236,30 +236,37 @@
       <a class="text-blue-400 hover:text-blue-300"
          href="?showRevoked=true&sort={{.SortMode}}">[show all]</a>
       {{ end }}
-      <span class="text-gray-600">|</span>
+      <span class="text-gray-600">sort:</span>
       {{ if eq (printf "%s" .SortMode) "submit-ord" }}
-      submit-ord
+      <span class="text-gray-200" title="Queue order: by submission time">[submit-ord]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=submit-ord">submit-ord</a>
+         title="Queue order: by submission time"
+         href="?showRevoked={{.ShowRevoked}}&sort=submit-ord">[submit-ord]</a>
       {{ end }}
       {{ if eq (printf "%s" .SortMode) "task-mix" }}
-      task-mix
+      <span class="text-gray-200"
+            title="Alternate tasks: one row of each task in turn">[task-mix]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=task-mix">task-mix</a>
+         title="Alternate tasks: one row of each task in turn"
+         href="?showRevoked={{.ShowRevoked}}&sort=task-mix">[task-mix]</a>
       {{ end }}
       {{ if eq (printf "%s" .SortMode) "student-mix" }}
-      student-mix
+      <span class="text-gray-200"
+            title="Alternate students: one row per student in turn">[student-mix]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=student-mix">student-mix</a>
+         title="Alternate students: one row per student in turn"
+         href="?showRevoked={{.ShowRevoked}}&sort=student-mix">[student-mix]</a>
       {{ end }}
       {{ if eq (printf "%s" .SortMode) "register-ord" }}
-      register-ord
+      <span class="text-gray-200"
+            title="By the time each task was registered for this lesson">[register-ord]</span>
     {{ else }}
       <a class="text-blue-400 hover:text-blue-300"
-         href="?showRevoked={{.ShowRevoked}}&sort=register-ord">register-ord</a>
+         title="By the time each task was registered for this lesson"
+         href="?showRevoked={{.ShowRevoked}}&sort=register-ord">[register-ord]</a>
       {{ end }}
     </span>
   </div>
