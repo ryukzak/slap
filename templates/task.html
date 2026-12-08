@@ -160,13 +160,13 @@
     {{ range $i, $record := .TaskRecords }}
     <li class="border-b border-gray-800 py-1 target:bg-gray-800"
         id="record-{{ sub $total $i }}">
-      <div class="text-xs flex items-center justify-between mb-1">
-        <div class="flex items-center space-x-2">
+      <div class="text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1">
+        <div class="flex flex-wrap items-center gap-x-2">
           <span class="text-gray-600">#{{ sub $total $i }}</span>
           <span class="{{ if ne $record.AuthorID $record.StudentID }}journal-author-teacher{{ else }}journal-author-student{{ end }}">@{{$record.AuthorName}}</span>
           <span class="text-gray-500">{{ formatDateTime $record.CreatedAt }}</span>
         </div>
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-x-2 ml-auto">
           {{ if or (eq $record.Type "register") (eq $record.Type "revoke") }}
           {{ with index $.Lessons $record.LessonID }}
           <a class="journal-lesson-link text-blue-400 hover:text-blue-300"

@@ -95,9 +95,9 @@
     <span class="text-gray-600">[score] status</span>
   </div>
   {{ with .TimelineStart }}
-  <div class="flex items-center justify-between text-[10px] text-gray-700 mb-1">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 text-[10px] text-gray-700 mb-1">
     <span>{{ formatDateTime . }}</span>
-    <span>{{ formatDateTime $.TimelineEnd }}</span>
+    <span class="ml-auto">{{ formatDateTime $.TimelineEnd }}</span>
   </div>
   {{ end }}
   {{ if .Tasks }}
@@ -116,8 +116,7 @@
           {{ end }}
           {{ $preview := index $.TaskPreview .ID }}
           {{ with $preview }}
-          <span class="text-gray-500 truncate">{{.AuthorName}}:
-          {{ if ne .AuthorID .StudentID }}{{ boldScore (getTitle (firstLine .Content)) }}{{ else }}{{ getTitle (firstLine .Content) }}{{ end }}</span>
+          <span class="text-gray-500 truncate">{{ if ne .AuthorID .StudentID }}{{.AuthorName}}: {{ boldScore (getTitle (firstLine .Content)) }}{{ else }}{{ getTitle (firstLine .Content) }}{{ end }}</span>
           {{ end }}
         </span>
         <span class="flex items-center space-x-2 flex-shrink-0">
@@ -139,7 +138,7 @@
     {{ end }}
     {{ if $summary.Timeline }}
     <div class="px-1 mt-1">
-      <div class="relative h-2 bg-gray-800 rounded">
+      <div class="relative h-2 bg-gray-700 rounded">
         {{ range $summary.Timeline }}
         <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full {{ if eq .Type "reviewed" }}bg-green-400{{ else if eq .Type "register" }}bg-yellow-400{{ else if eq .Type "revoke" }}bg-red-400{{ else }}bg-blue-400{{ end }}"
               style="left: {{ .PositionPct }}%"

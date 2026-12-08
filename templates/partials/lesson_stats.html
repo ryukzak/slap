@@ -49,54 +49,57 @@
   </table>
   {{ end }}
   {{ if .Stats.CheckTimingByTeacher }}
-  <table class="w-full text-xs border-collapse mt-2">
-    <thead>
-      <tr class="border-b border-gray-700">
-        <th class="text-left text-gray-400 py-1 pr-4 font-normal">
-          teacher
-        </th>
-        <th class="text-right text-gray-400 py-1 px-2 font-normal">
-          checked
-        </th>
-        <th class="text-left text-gray-400 py-1 px-2 font-normal">
-          first
-        </th>
-        <th class="text-left text-gray-400 py-1 px-2 font-normal">
-          last
-        </th>
-        <th class="text-right text-gray-400 py-1 px-2 font-normal">
-          avg check
-        </th>
-        <th class="text-right text-gray-400 py-1 pl-2 font-normal">
-          duration
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      {{ range .Stats.CheckTimingByTeacher }}
-      <tr class="border-b border-gray-800">
-        <td class="py-1 pr-4 text-gray-300">
-          @{{.TeacherName}}
-        </td>
-        <td class="py-1 px-2 text-right text-gray-300">
-          {{.Checked}}
-        </td>
-        <td class="py-1 px-2 text-gray-400 whitespace-nowrap">
-          {{ formatDateTime .FirstCheckAt }}
-        </td>
-        <td class="py-1 px-2 text-gray-400 whitespace-nowrap">
-          {{ formatDateTime .LastCheckAt }}
-        </td>
-        <td class="py-1 px-2 text-right text-gray-400">
-        {{ if .CheckIntervalCount }}{{ formatUptime .AvgCheckInterval }}{{ else }}—{{ end }}
-        </td>
-        <td class="py-1 pl-2 text-right text-gray-400">
-          {{ formatUptime .Duration }}
-        </td>
-      </tr>
-      {{ end }}
-    </tbody>
-  </table>
+  <!-- scrolls on its own on narrow screens instead of widening the page -->
+  <div class="overflow-x-auto mt-2">
+    <table class="w-full text-xs border-collapse">
+      <thead>
+        <tr class="border-b border-gray-700">
+          <th class="text-left text-gray-400 py-1 pr-4 font-normal">
+            teacher
+          </th>
+          <th class="text-right text-gray-400 py-1 px-2 font-normal">
+            checked
+          </th>
+          <th class="text-left text-gray-400 py-1 px-2 font-normal">
+            first
+          </th>
+          <th class="text-left text-gray-400 py-1 px-2 font-normal">
+            last
+          </th>
+          <th class="text-right text-gray-400 py-1 px-2 font-normal">
+            avg check
+          </th>
+          <th class="text-right text-gray-400 py-1 pl-2 font-normal">
+            duration
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Stats.CheckTimingByTeacher }}
+        <tr class="border-b border-gray-800">
+          <td class="py-1 pr-4 text-gray-300">
+            @{{.TeacherName}}
+          </td>
+          <td class="py-1 px-2 text-right text-gray-300">
+            {{.Checked}}
+          </td>
+          <td class="py-1 px-2 text-gray-400 whitespace-nowrap">
+            {{ formatDateTime .FirstCheckAt }}
+          </td>
+          <td class="py-1 px-2 text-gray-400 whitespace-nowrap">
+            {{ formatDateTime .LastCheckAt }}
+          </td>
+          <td class="py-1 px-2 text-right text-gray-400">
+          {{ if .CheckIntervalCount }}{{ formatUptime .AvgCheckInterval }}{{ else }}—{{ end }}
+          </td>
+          <td class="py-1 pl-2 text-right text-gray-400">
+            {{ formatUptime .Duration }}
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
   {{ end }}
 </div>
 {{ else }}

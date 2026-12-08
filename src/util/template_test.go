@@ -5,6 +5,31 @@ import (
 	"time"
 )
 
+func TestGetTitle(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		max  int
+		want string
+	}{
+		{"empty", "", 50, ""},
+		{"plain line", "Stack machine", 50, "Stack machine"},
+		{"heading marker dropped", "# Stack machine", 50, "Stack machine"},
+		{"lines joined, blank lines skipped", "## Consultation\n\nQuestions about Lab 2", 50, "Consultation ↵ Questions about Lab 2"},
+		{"CRLF and indented heading", "  ### Agenda  \r\n\r\n- item", 50, "Agenda ↵ - item"},
+		{"a tag is not a heading", "#approve looks fine", 50, "#approve looks fine"},
+		{"only blank lines", "\n \n", 50, ""},
+		{"capped at max runes", "# Привет мир", 6, "Привет"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := GetTitle(tt.in, tt.max); got != tt.want {
+				t.Errorf("GetTitle(%q, %d) = %q, want %q", tt.in, tt.max, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestFormatUptime(t *testing.T) {
 	tests := []struct {
 		name string

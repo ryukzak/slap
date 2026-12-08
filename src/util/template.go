@@ -32,15 +32,30 @@ func BoldScore(s string) string {
 
 const newlineSeparator = " ↵ "
 
-// GetTitle returns a preview of s suitable for display in a table cell.
-// Newlines are replaced with a visible separator, and the result is capped at
-// maxLen runes (unicode-safe). No trailing "…" is added — use CSS truncation
-// (e.g. Tailwind "truncate") to clip the text visually.
-func GetTitle(s string, maxLen int) string {
-	if s == "" {
-		return ""
+// headingRe matches a Markdown heading marker ("## ") at the start of a line;
+// a tag like "#approve" has no space after the hashes and is kept.
+var headingRe = regexp.MustCompile(`^#{1,6}\s+`)
+
+// oneLine flattens Markdown text for a one-line preview: every line is
+// trimmed and loses its heading marker, blank lines are skipped, and the rest
+// are joined with a visible separator.
+func oneLine(s string) string {
+	var lines []string
+	for _, line := range strings.Split(s, "\n") {
+		line = headingRe.ReplaceAllString(strings.TrimSpace(line), "")
+		if line != "" {
+			lines = append(lines, line)
+		}
 	}
-	s = strings.ReplaceAll(s, "\n", newlineSeparator)
+	return strings.Join(lines, newlineSeparator)
+}
+
+// GetTitle returns a preview of s suitable for display in a table cell, as
+// flattened by oneLine and capped at maxLen runes (unicode-safe). No trailing
+// "…" is added — use CSS truncation (e.g. Tailwind "truncate") to clip the
+// text visually.
+func GetTitle(s string, maxLen int) string {
+	s = oneLine(s)
 	runes := []rune(s)
 	if len(runes) <= maxLen {
 		return s
@@ -49,12 +64,9 @@ func GetTitle(s string, maxLen int) string {
 }
 
 // GetRestText returns the portion of s that follows the first maxLen runes
-// (after newline replacement), i.e. the overflow not shown by GetTitle.
+// (after oneLine flattening), i.e. the overflow not shown by GetTitle.
 func GetRestText(s string, maxLen int) string {
-	if s == "" {
-		return ""
-	}
-	s = strings.ReplaceAll(s, "\n", newlineSeparator)
+	s = oneLine(s)
 	runes := []rune(s)
 	if len(runes) <= maxLen {
 		return ""

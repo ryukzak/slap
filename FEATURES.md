@@ -75,7 +75,8 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - Only teachers tag: `#tag` in a review adds, `-#tag` removes. Tags are derived from the whole history, so a tag stays until removed. `#tag` in a student submission is plain text.
 - Task page and `// your tasks` show all active tags. The lesson page shows only tags in that task's `tags` list, so a tag can be used freely and "promoted" later.
 - Task preview text (dashboard, tag browser) is the submission the latest teacher review answered — not a later placeholder resubmission or a tag-only remark.
-- **`/tags`**: every active tag with a count of student+task pairs. **`/tags/{tag}`**: those pairs, numbered over the visible rows, each with `[task]` and, if queued, `[lesson]`. Filters: Scored / No score / Queued (a disabled bucket is removed, not dimmed). Students see their own rows plus rows of `visible: true` tasks; hidden rows are excluded from counts too.
+- One-line previews (task rows, lesson lists, tag rows) drop Markdown heading markers (`#`, `##`) and blank lines; a dashboard task row names the preview's author only when it is not the student (a teacher's record).
+- **`/tags`**: every active tag with a count of student+task pairs. **`/tags/{tag}`**: those pairs, numbered over the visible rows, each with `[task]` and, if queued, `[lesson]`. Filters: Scored / No score / Queued (a disabled bucket is removed, not dimmed); a `showing:` line under them states what is applied. Students see their own rows plus rows of `visible: true` tasks; hidden rows are excluded from counts too.
 
 ## General
 

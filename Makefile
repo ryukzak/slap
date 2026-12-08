@@ -200,6 +200,9 @@ test-hurl:
 	hurl --test $(HURL_VARS) \
 		--variable student_id=$$(date +%s)61 \
 		tests/ui/lesson-record-score.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)62 \
+		tests/ui/one-line-previews.hurl
 
 # Build, start server with a temp DB, run Hurl tests, stop server.
 # Usage: make test-hurl-ci [TEST_PORT=18080] [TEACHER_ID=123]

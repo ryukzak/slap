@@ -9,13 +9,16 @@
     // #{{.TagName}}
     ({{ len .Rows }}{{ if ne (len .Rows) .TotalRows }} of {{.TotalRows}}{{ end }})
   </div>
-  <div class="flex flex-wrap gap-2 mb-3">
+  <div class="flex flex-wrap gap-2 mb-1">
     <a class="px-2 py-0.5 rounded-full text-[10px] border {{ if .Filter.Scored }}bg-green-800 text-green-200 border-green-700{{ else }}text-gray-500 border-gray-700{{ end }}"
        href="{{.Filter.HrefScored}}">Scored</a>
     <a class="px-2 py-0.5 rounded-full text-[10px] border {{ if .Filter.Unscored }}bg-gray-700 text-gray-200 border-gray-600{{ else }}text-gray-500 border-gray-700{{ end }}"
        href="{{.Filter.HrefUnscored}}">No score</a>
     <a class="px-2 py-0.5 rounded-full text-[10px] border {{ if .Filter.Queued }}bg-yellow-800 text-yellow-200 border-yellow-700{{ else }}text-gray-500 border-gray-700{{ end }}"
        href="{{.Filter.HrefQueued}}">Queued</a>
+  </div>
+  <div class="tag-filter-summary text-xs text-gray-500 mb-3">
+  showing: {{ if and .Filter.Scored .Filter.Unscored }}scored and unscored{{ else if .Filter.Scored }}scored only{{ else if .Filter.Unscored }}no score only{{ else }}nothing, turn on Scored or No score{{ end }}{{ if .Filter.Queued }} · queued only{{ end }} — click a filter to toggle it
   </div>
   {{ if .Rows }}
   <ul class="space-y-1">

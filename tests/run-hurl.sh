@@ -286,6 +286,10 @@ run_test tests/ui/lesson-record-score.hurl \
     --variable "student_id=${TIMESTAMP}61" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/one-line-previews.hurl \
+    --variable "student_id=${TIMESTAMP}62" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"
