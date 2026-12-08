@@ -34,6 +34,9 @@
         <span class="text-gray-400 truncate min-w-0">{{getTitle .Description}}</span>
       </div>
       <div class="flex items-center space-x-2 flex-shrink-0">
+        {{ with index $.QueuedLessons .ID }}
+        <span class="lesson-list-queued text-yellow-400 text-xs">[queued: {{ range $i, $t := . }}{{ if $i }}, {{ end }}{{ $t }}{{ end }}]</span>
+        {{ end }}
         {{ if not .IsRegistrationOpen }}
         <span class="lesson-list-registration-closed text-xs">[closed]</span>
         {{ end }}

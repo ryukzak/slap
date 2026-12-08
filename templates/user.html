@@ -145,6 +145,13 @@
         {{ end }}
       </span>
     </a>
+    {{ with index $.TaskQueue .ID }}
+    <div class="px-1 text-xs flex flex-wrap items-center gap-x-2">
+      <a class="dashboard-task-lesson text-yellow-400 hover:text-yellow-300"
+         href="/lesson/{{.Lesson.ID}}">lesson: {{ formatDateTime .Lesson.DateTime }} @{{.Lesson.TeacherName}}</a>
+      {{ if .Position }}<span class="text-gray-500">#{{.Position}} of {{.Total}} in queue</span>{{ end }}
+    </div>
+    {{ end }}
     {{ if $summary.Timeline }}
     <div class="px-1 mt-1">
       <div class="relative h-2 bg-gray-800 rounded">

@@ -266,6 +266,18 @@ run_test tests/ui/error-feedback.hurl \
     --variable "student_id=${TIMESTAMP}56" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/task-page-section-order.hurl \
+    --variable "student_id=${TIMESTAMP}57" \
+    --variable "teacher_id=$TEACHER_ID"
+
+run_test tests/ui/dashboard-queued-lesson.hurl \
+    --variable "student_id=${TIMESTAMP}58" \
+    --variable "teacher_id=$TEACHER_ID"
+
+run_test tests/ui/signin-next-redirect.hurl \
+    --variable "student_id=${TIMESTAMP}59" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"

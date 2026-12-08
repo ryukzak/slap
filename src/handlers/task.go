@@ -202,7 +202,7 @@ func formatWaitingMessage(remaining time.Duration) string {
 func AddTaskRecordHandler(w http.ResponseWriter, r *http.Request) {
 	user := userSession(w, r)
 	if user == nil {
-		renderAuthRequired(w)
+		renderAuthRequired(w, r)
 		return
 	}
 
