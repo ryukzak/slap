@@ -1,0 +1,179 @@
+{{define "title"}}Question scoring - SLAP{{end}}
+{{define "page_header"}}
+<header class="border-b border-gray-700 px-4 py-2 text-xs flex items-center justify-between">
+  <div class="flex items-center space-x-3">
+    <span class="text-gray-500">SLAP</span>
+    <span class="text-gray-500">·</span>
+    <span>//&nbsp;teachers' room · question scoring</span>
+  </div>
+  <span class="text-yellow-400">keep off the shared screen</span>
+</header>
+{{end}}
+{{define "content"}}
+<section class="mb-8 text-xs space-y-3">
+  <div class="text-gray-400">
+    // @{{.Username}} · {{.TaskTitle}} · {{ len .Rows }} candidate questions · other students: {{.RecentScope}}
+  </div>
+  <div class="text-gray-400">
+    score = Σ value × weight. Weights: defaults, overridden by <code>scoring:</code> in the catalog file.
+    Per topic the best-scoring question is shown (ties broken per student), unless the topic is covered.
+  </div>
+  <div class="space-y-1 border border-gray-800 rounded p-3">
+    <div class="text-gray-400">
+      // input
+    </div>
+    <div>
+      <span class="text-gray-400">computed at</span> {{.Now}}
+    </div>
+    <div>
+      <span class="text-gray-400">weights:</span>
+      {{ if .Overridden }}
+      overridden in the catalog file:
+      {{ range $i, $o := .Overridden }}{{ if $i }}, {{ end }}{{ $o }}{{ end }}
+    {{ else }}
+      defaults
+      {{ end }}
+    </div>
+    <div>
+      <span class="text-gray-400">other students (heard_recently):</span>
+      {{.Others}}; answers since {{.Since}}; {{.Students}} student(s) with answers counted
+    </div>
+    {{ if .Heard }}
+    <table class="mt-1">
+      {{ range .Heard }}
+      <tr class="align-top">
+        <td class="text-right pr-2">
+          {{.Count}}×
+        </td>
+        <td class="pr-2 text-gray-400 whitespace-nowrap">
+          {{.Ref}}
+        </td>
+        <td>
+          {{.Text}}
+        </td>
+      </tr>
+      {{ end }}
+    </table>
+  {{ else }}
+    <div class="text-gray-400">
+      no questions asked to other students in this window
+    </div>
+    {{ end }}
+    <div class="pt-2">
+      <span class="text-gray-400">this student's answers ({{ len .Answers }}):</span>
+    </div>
+    {{ if .Answers }}
+    <table>
+      <tr class="text-gray-400 text-left">
+        <th class="pr-2 font-normal">
+          when
+        </th>
+        <th class="pr-2 font-normal">
+          teacher
+        </th>
+        <th class="pr-2 font-normal">
+          task
+        </th>
+        <th class="pr-2 font-normal">
+          question
+        </th>
+        <th class="pr-2 font-normal">
+          result
+        </th>
+        <th class="pr-2 font-normal">
+          used for
+        </th>
+      </tr>
+      {{ range .Answers }}
+      <tr class="align-top border-t border-gray-800">
+        <td class="pr-2 whitespace-nowrap">
+          {{.Date}}
+        </td>
+        <td class="pr-2 whitespace-nowrap">
+          @{{.Teacher}}
+        </td>
+        <td class="pr-2 whitespace-nowrap">
+          {{.Task}}
+        </td>
+        <td class="pr-2">
+          <span class="text-gray-400">{{.Ref}}</span> {{.Text}}
+        </td>
+        <td class="pr-2">
+          {{.Result}}
+        </td>
+        <td class="pr-2 text-gray-400">
+          {{.Use}}
+        </td>
+      </tr>
+      {{ end }}
+    </table>
+  {{ else }}
+    <div class="text-gray-400">
+      none yet
+    </div>
+    {{ end }}
+  </div>
+  <div class="overflow-x-auto">
+    <table class="border-collapse">
+      <thead>
+        <tr class="text-gray-400 align-bottom">
+          <th class="text-right px-2 py-1 border-b border-gray-700">
+            #
+          </th>
+          <th class="text-left px-2 py-1 border-b border-gray-700">
+            question
+          </th>
+          <th class="text-left px-2 py-1 border-b border-gray-700">
+            sheet
+          </th>
+          {{ range .Columns }}
+          <th class="text-right px-2 py-1 border-b border-gray-700 whitespace-nowrap">
+            {{.Name}}
+            <div class="text-gray-300">
+              ×{{.Weight}}
+            </div>
+          </th>
+          {{ end }}
+          <th class="text-right px-2 py-1 border-b border-gray-700">
+            score
+          </th>
+          <th class="text-left px-2 py-1 border-b border-gray-700">
+            comment
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Rows }}
+        <tr class="align-top border-b border-gray-800 {{ if not .Offered }}text-gray-400{{ end }}">
+          <td class="text-right px-2 py-1">
+            {{.N}}
+          </td>
+          <td class="px-2 py-1 min-w-[18rem]">
+            <div class="{{ if .Offered }}text-gray-100{{ end }}">
+              {{.Text}}
+            </div>
+            <div class="text-gray-400">
+              {{.Topic}} · {{.Ref}}
+            </div>
+          </td>
+          <td class="px-2 py-1 whitespace-nowrap {{ if .Offered }}text-green-400{{ end }}">
+            {{.Status}}
+          </td>
+          {{ range .Cells }}
+          <td class="text-right px-2 py-1 whitespace-nowrap">
+            {{.}}
+          </td>
+          {{ end }}
+          <td class="text-right px-2 py-1 whitespace-nowrap {{ if .Offered }}text-gray-100{{ end }}">
+            {{.Score}}
+          </td>
+          <td class="px-2 py-1 min-w-[24rem]">
+            {{.Comment}}
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

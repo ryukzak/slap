@@ -3,6 +3,7 @@ package handlers
 import (
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/ryukzak/slap/src/storage"
@@ -23,10 +24,13 @@ func PrompterHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// PrompterNotesPartialHandler renders a student's teacher notes, with a form
-// to add one, for the prompter.
+// PrompterNotesPartialHandler renders, for the prompter, a student's task
+// strip, the exam sheet for `task` (answers so far, then the questions to
+// ask; `now` picks the current one), and teacher notes with a form to add
+// one.
 func PrompterNotesPartialHandler(w http.ResponseWriter, r *http.Request) {
-	if teacherSession(w, r) == nil {
+	sessionUser := teacherSession(w, r)
+	if sessionUser == nil {
 		return
 	}
 
@@ -36,25 +40,41 @@ func PrompterNotesPartialHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	t, err := BaseTemplates.Clone()
-	if err != nil {
-		http.Error(w, "Failed to clone template", http.StatusInternalServerError)
-		log.Printf("Template clone error: %v", err)
-		return
+	q := r.URL.Query()
+	taskID := q.Get("task")
+	records := make(map[storage.TaskID][]storage.TaskRecord)
+	for _, task := range AppConfig.Tasks {
+		recs, err := DB.ListTaskRecords(dbUser.ID, task.ID)
+		if err != nil {
+			log.Printf("action=prompter_sheet user=%s task=%s error=%v", dbUser.ID, task.ID, err)
+			continue
+		}
+		records[task.ID] = recs
 	}
-	w.Header().Set("Content-Type", "text/html")
-	if err := t.ExecuteTemplate(w, "prompter_notes.html", struct {
-		ID        storage.UserID
-		Username  string
-		UserGroup string
-		Notes     []storage.UserNote
+
+	var sheet *sheetView
+	if task := AppConfig.GetTask(taskID); task != nil && hasTopics(AppConfig.Topics, task.ID) {
+		sv := buildSheet(task, AppConfig.Topics, dbUser, recentQuestions(dbUser.ID, task.ID, time.Now()), q.Get("now"), time.Now())
+		sheet = &sv
+	}
+
+	renderPartial(w, "prompter_notes.html", struct {
+		ID         storage.UserID
+		Username   string
+		UserGroup  string
+		Notes      []storage.UserNote
+		TaskID     string
+		HasCatalog bool // without catalog_file the prompter shows notes only
+		Strip      taskStripView
+		Sheet      *sheetView
 	}{
-		ID:        dbUser.ID,
-		Username:  dbUser.Username,
-		UserGroup: dbUser.UserGroup,
-		Notes:     dbUser.Notes,
-	}); err != nil {
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
-		log.Printf("Template execution error: %v", err)
-	}
+		ID:         dbUser.ID,
+		Username:   dbUser.Username,
+		UserGroup:  dbUser.UserGroup,
+		Notes:      dbUser.Notes,
+		TaskID:     taskID,
+		HasCatalog: len(AppConfig.Topics) > 0,
+		Strip:      buildTaskStrip(AppConfig.Tasks, AppConfig.Topics, records, dbUser.Checks, taskID),
+		Sheet:      sheet,
+	})
 }

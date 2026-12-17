@@ -249,8 +249,13 @@ func main() {
 
 	r := mux.NewRouter()
 
-	// Serve static files
-	r.PathPrefix("/static/").Handler(http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+	// Serve static files. no-cache: browsers revalidate (a cheap 304), so a
+	// new build's scripts are picked up without a hard reload.
+	static := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))
+	r.PathPrefix("/static/").Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		static.ServeHTTP(w, r)
+	}))
 
 	// Routes
 	r.HandleFunc("/", handlers.HomeHandler).Methods("GET")
@@ -270,6 +275,9 @@ func main() {
 	r.HandleFunc("/teachers", handlers.TeacherListHandler).Methods("GET")
 	r.HandleFunc("/prompter", handlers.PrompterHandler).Methods("GET")
 	r.HandleFunc("/prompter/user/{userID}", handlers.PrompterNotesPartialHandler).Methods("GET")
+	r.HandleFunc("/prompter/user/{userID}/check", handlers.PrompterCheckHandler).Methods("POST")
+	r.HandleFunc("/prompter/user/{userID}/scoring", handlers.PrompterScoringHandler).Methods("GET")
+	r.HandleFunc("/prompter/user/{userID}/check/{index}", handlers.PrompterCheckChangeHandler).Methods("POST")
 	r.HandleFunc("/tags", handlers.TagsIndexHandler).Methods("GET")
 	r.HandleFunc("/tags/{tag}", handlers.TagDetailHandler).Methods("GET")
 	r.HandleFunc("/user/{userID}", handlers.UserInfoHandler).Methods("GET")

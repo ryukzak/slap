@@ -19,6 +19,30 @@ type UserNote struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
+// TopicCheck is one answer to a topic question, recorded by a teacher.
+// Checks are append-only and shared between teachers.
+type TopicCheck struct {
+	// Question is "<topic-id>.<n>", or "" for a teacher's own question; Text
+	// is a snapshot of the question, so the history stays readable after the
+	// bank is edited.
+	Question    string    `json:"question"`
+	Text        string    `json:"text"`
+	Result      string    `json:"result"` // CheckOK, CheckPartial or CheckFail
+	TaskID      TaskID    `json:"task_id,omitempty"`
+	TeacherID   UserID    `json:"teacher_id"`
+	TeacherName string    `json:"teacher_name"`
+	CreatedAt   time.Time `json:"created_at"`
+	// ChangedBy / ChangedAt are set when a teacher later corrects Result.
+	ChangedBy string     `json:"changed_by,omitempty"`
+	ChangedAt *time.Time `json:"changed_at,omitempty"`
+}
+
+const (
+	CheckOK      = "ok"
+	CheckPartial = "partial"
+	CheckFail    = "fail"
+)
+
 type UserData struct {
 	ID            UserID `json:"id"`
 	PasswordHash  []byte
@@ -30,6 +54,7 @@ type UserData struct {
 	LessonIDs     []LessonID              `json:"lesson_ids"`
 	Journals      map[TaskID][]TaskRecord `json:"journals"`
 	Notes         []UserNote              `json:"notes,omitempty"`
+	Checks        []TopicCheck            `json:"checks,omitempty"`
 	ResetToken    string                  `json:"reset_token,omitempty"`
 	ResetTokenExp time.Time               `json:"reset_token_exp,omitempty"`
 	// TokenVersion is copied into every session token; UpdatePassword bumps
@@ -249,4 +274,40 @@ func (d *DB) GetUser(id string) (*UserData, error) {
 	}
 
 	return &userData, nil
+}
+
+// AddTopicCheck appends a topic check to a user's check log.
+func (d *DB) AddTopicCheck(userID string, check TopicCheck) error {
+	return d.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(d.bucketName)
+		user, err := getValue[UserData](b, userID)
+		if err != nil {
+			return err
+		}
+		if check.CreatedAt.IsZero() {
+			check.CreatedAt = time.Now()
+		}
+		user.Checks = append(user.Checks, check)
+		return setValue(b, userID, *user)
+	})
+}
+
+// UpdateTopicCheckResult corrects the result of the user's index-th check.
+// createdAt must match the check's CreatedAt, so a stale page can't change a
+// different check.
+func (d *DB) UpdateTopicCheckResult(userID string, index int, createdAt time.Time, result, changedBy string) error {
+	return d.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(d.bucketName)
+		user, err := getValue[UserData](b, userID)
+		if err != nil {
+			return err
+		}
+		if index < 0 || index >= len(user.Checks) || !user.Checks[index].CreatedAt.Equal(createdAt) {
+			return fmt.Errorf("check not found")
+		}
+		now := time.Now()
+		c := &user.Checks[index]
+		c.Result, c.ChangedBy, c.ChangedAt = result, changedBy, &now
+		return setValue(b, userID, *user)
+	})
 }

@@ -63,12 +63,17 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - Per teacher: lessons, reviews, currently queued, last/next lesson date; sortable by lessons or reviews.
 - **Score log**: newest-first table of every review that set a score (0 included): time with seconds, teacher, student, task, score — all linked. `[10] [100] [500]` toggles the size (default 10).
 
-## Teacher notes (prompter)
+## Prompter: notes and questions
 
-- Notes are never shown on regular pages, so slap can be screen-shared. They live in `/prompter`, a separate window opened by `[teachers' room]` in the header.
-- The prompter follows the student in focus in other slap windows of the same browser (profile, task page, expanded lesson record) and shows all their notes (author, time) plus an add form.
-- With no prompter open, the profile and lesson records show `[teacher notes (N): open prompter]` (count only); `/users` shows `notes: N`.
-- Append-only, shared among all teachers, invisible to students.
+- Notes and questions are never shown on regular pages, so slap can be screen-shared. They live in `/prompter`, a separate window opened by `[teachers' room]` in the header.
+- The prompter follows the student and task in focus in other slap windows of the same browser (profile, task page, expanded lesson record).
+- **Teacher notes** come first: all notes (author, time) plus an add form. Append-only, shared among all teachers, invisible to students. With no prompter open, the profile and lesson records show `[teacher notes (N): open prompter]` (count only); `/users` shows `notes: N`.
+- **Questions** (with `catalog_file`): a strip of the student's tasks that have questions (status, score, answers given), then a sheet for the task in focus:
+  - **asked** — answers that count for this task, with teacher, date and the task they were given in; `✓ ~ ✗` corrects one in place;
+  - **to ask** — one question per uncovered topic, sorted by score: re-checks first, task-specific before shared topics, questions the student has not had and the room has not just heard; a click selects a row in place, `[✓ answered] [~ partly] [✗ no answer]` record the answer; a first row takes the teacher's own question;
+  - **suggested comment** — today's answers in this task, `[copy]` or `[insert into review]` (into the open review of that student and task in the shared window).
+- One OK answer covers a topic; `ask: once` topics count across tasks, `ask: each-task` ones per task. Answers are shared among teachers and attempts.
+- `[scoring]` opens a debug page: the inputs and every candidate question with its features, weights, score and explanation.
 
 ## Tags
 

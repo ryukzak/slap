@@ -1,0 +1,55 @@
+# Question catalog for the prompter (teacher-only). Set `catalog_file` in the
+# slap config to use it. Example: an excerpt of csa-rolling lab3-task.md.
+#
+#   catalog:
+#     <category> @ <tasks>:     tasks: ac:2026-2:acc32, ac:2026-2:{acc32,m68k},
+#                               or {ac:2026-2:acc32,ac:2026-2:m68k}
+#       ask: once | each-task   once: answered OK in one task = done in all;
+#                               each-task: asked again in each task
+#       <topic>:                one OK answer to any question covers the topic
+#         id: <latin-id>        unique; answers refer to <id>.<n>: only append
+#                               questions, never delete — retire with skip
+#         skip: true            optional: retire the topic
+#         questions:
+#           - text: <question>
+#             skip: true        optional: retire the question
+#
+# Quote a question that contains ": ".
+#
+# The prompter sorts questions by score = Σ value × weight (see [scoring] in
+# the prompter). An optional top-level `scoring:` changes the weights, e.g.
+#   scoring:
+#     heard_recently: -30
+
+catalog:
+
+  Ваша программа @ ac:2026-2:{acc32,f32a,risc-iv,m68k}:
+    ask: each-task
+    Алгоритм и код:
+      id: impl-algo
+      questions:
+        - text: "Объясните алгоритм вашей программы: где читается ввод, где основной цикл, где формируется и выводится результат?"
+        - text: Как программа проверяет область определения и возвращает `-1`? Как обнаруживает переполнение и возвращает `0xCC…`?
+
+  Инструменты wrench @ ac:2026-2:{acc32,f32a,risc-iv,m68k}:
+    ask: once
+    Ввод-вывод:
+      id: mmio
+      questions:
+        - text: Что такое Memory Mapped IO, как это работает?
+        - text: Какие есть альтернативы Memory Mapped IO?
+
+  CISC (m68k) @ ac:2026-2:m68k:
+    ask: once
+    Режимы адресации:
+      id: m68k-addressing
+      questions:
+        - text: Какие режимы адресации есть?
+        - text: Как работают постинкремент и предекремент? Почему важен размер операции?
+
+  RTL-схема @ ac:2026-2:scheme:
+    ask: once
+    Control Unit:
+      id: rtl-cu
+      questions:
+        - text: Откуда Control Unit знает, какую операцию выполнять?
