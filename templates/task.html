@@ -11,7 +11,9 @@
 {{ end }}
 {{ define "content"}}
 {{ if .IsTeacher }}
-<span class="hidden" data-prompter-focus="{{.StudentID}}"></span>
+<span class="hidden"
+      data-prompter-focus="{{.StudentID}}"
+      data-prompter-task="{{.ID}}"></span>
 {{ end }}
 <section class="mb-8">
   <details class="group task-description"{{ if not .TaskRecords }} open{{ end }}>

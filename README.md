@@ -55,6 +55,7 @@ tasks:
 | `tasks[].tags` | — | Tags shown on the lesson page for this task. Other tags still work, just only on the task page. |
 | `tasks[].waiting_period_hours` | `24` | Hours after a teacher review before the task can be registered again; `0` disables. |
 | `variants_file` | — | `;`-separated CSV: header `id;<task-id>;...`, rows `<student-id>;<variant>;...`. Path relative to the config; read at startup. |
+| `catalog_file` | — | Teacher-only question catalog for the prompter: categories of topics and questions per task (format: `conf/catalog.yaml`, design: `docs/question-catalog.md`). Path relative to the config; checked at startup. |
 | `report_token` | — | ≥32 chars. Lets scripts fetch `/users/csv` with `Authorization: Bearer <token>`. Exposes all scores — keep it secret. |
 | `default_lesson_description` | — | Preset for the "add lesson" form (the browser also remembers the last 5 used). |
 | `course_start` / `course_end` | activity range | Fixed time window for student timelines and the course heatmap. |

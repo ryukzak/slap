@@ -106,6 +106,9 @@ body contains "{{note_one}}"
 body contains "{{note_two}}"
 body contains "@Test Teacher"
 body contains "hx-post=\"/user/{{student_id}}/note\""
+# The default config has no catalog_file: no question sheet, notes only
+body not contains "// tasks"
+body not contains "// to ask"
 
 # Step 6: The student sees neither the notes nor the prompter
 GET {{base_url}}/user/{{student_id}}

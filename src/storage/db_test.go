@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func setupTestDB(t *testing.T) (*DB, string) {
@@ -210,5 +211,32 @@ func TestUpdatePasswordBumpsTokenVersion(t *testing.T) {
 	}
 	if user.TokenVersion != 1 {
 		t.Errorf("stored TokenVersion = %d, want 1", user.TokenVersion)
+	}
+}
+
+func TestUpdateTopicCheckResult(t *testing.T) {
+	db, _ := setupTestDB(t)
+	if err := db.SaveUser(&UserData{ID: "s1", Username: "s"}); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	if err := db.AddTopicCheck("s1", TopicCheck{Question: "a.1", Result: CheckFail, CreatedAt: at}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdateTopicCheckResult("s1", 0, at.Add(time.Second), CheckOK, "T"); err == nil {
+		t.Error("stale created_at accepted")
+	}
+	if err := db.UpdateTopicCheckResult("s1", 1, at, CheckOK, "T"); err == nil {
+		t.Error("out-of-range index accepted")
+	}
+	if err := db.UpdateTopicCheckResult("s1", 0, at, CheckOK, "T"); err != nil {
+		t.Fatal(err)
+	}
+	u, err := db.GetUser("s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := u.Checks[0]; c.Result != CheckOK || c.ChangedBy != "T" || c.ChangedAt == nil || len(u.Checks) != 1 {
+		t.Errorf("check after change = %+v", c)
 	}
 }

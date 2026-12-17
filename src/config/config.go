@@ -80,6 +80,15 @@ type Config struct {
 	VariantsFile string   `yaml:"variants_file,omitempty"`
 	Variants     Variants `yaml:"-"`
 
+	// CatalogFile is a YAML file with the teacher-only question catalog
+	// (format: conf/catalog.yaml). A relative path is resolved against the
+	// config file's directory. Loaded into Topics.
+	CatalogFile string  `yaml:"catalog_file,omitempty"`
+	Topics      []Topic `yaml:"-"`
+	// TopicScoring holds the weights of the prompter's question scoring
+	// (ScoringFeatures): DefaultScoring, overridden by the catalog file.
+	TopicScoring map[string]float64 `yaml:"-"`
+
 	// ReportToken, when set, lets a non-browser client (e.g. a Google Apps
 	// Script syncing a spreadsheet) fetch the students CSV report by sending
 	// `Authorization: Bearer <token>` instead of a teacher session. Must be
@@ -299,6 +308,18 @@ func LoadConfig(filePath string) (*Config, error) {
 			return nil, err
 		}
 		config.Variants = variants
+	}
+
+	if config.CatalogFile != "" {
+		path := config.CatalogFile
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(filepath.Dir(filePath), path)
+		}
+		topics, scoring, err := loadTopics(path, taskExists)
+		if err != nil {
+			return nil, err
+		}
+		config.Topics, config.TopicScoring = topics, scoring
 	}
 
 	// Validate score rules

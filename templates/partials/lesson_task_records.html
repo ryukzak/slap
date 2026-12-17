@@ -14,6 +14,7 @@
            data-record-id="{{$record.StudentID}}:{{$record.TaskID}}"
            {{ if $.SessionIsTeacher }}
            data-prompter-student="{{$record.StudentID}}"
+           data-prompter-task="{{$record.TaskID}}"
            {{ end }}>
     <summary class="cursor-pointer list-none flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-2 rounded hover:bg-gray-800">
       <div class="flex items-center space-x-3 min-w-0">
