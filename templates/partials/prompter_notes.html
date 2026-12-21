@@ -1,36 +1,291 @@
-<div class="text-xs text-gray-500 mb-2">
-  // teacher notes ({{ len .Notes }}):
-  <a class="text-gray-300 hover:text-white"
-     href="/user/{{.ID}}"
-     target="_blank">@{{.Username}}</a>
-  {{ if .UserGroup }}· {{.UserGroup}}{{ end }}
+{{ define "prompter_why" }}<span class="{{ if eq . "re-check" }}text-red-400{{ else if eq . "new topic" }}text-blue-400{{ else }}text-gray-400{{ end }}">{{.}}</span>{{ end }}
+{{ define "prompter_answer_buttons" }}
+<button class="bg-blue-800 hover:bg-blue-700 text-xs px-3 py-1 rounded"
+        type="button"
+        hx-post="/prompter/user/{{.}}/check"
+        hx-vals='{"result": "ok"}'
+        hx-target="#prompter">
+  [✓ answered]
+</button>
+<button class="text-yellow-400 hover:text-yellow-300 text-xs px-2 py-1"
+        type="button"
+        hx-post="/prompter/user/{{.}}/check"
+        hx-vals='{"result": "partial"}'
+        hx-target="#prompter">
+  [~ partly]
+</button>
+<button class="text-red-400 hover:text-red-300 text-xs px-2 py-1"
+        type="button"
+        hx-post="/prompter/user/{{.}}/check"
+        hx-vals='{"result": "fail"}'
+        hx-target="#prompter">
+  [✗ no answer]
+</button>
+{{ end }}
+<div class="text-xs space-y-4 max-w-2xl">
+  <div class="text-gray-400">
+    // student:
+    <a class="text-gray-200 hover:text-white"
+       href="/user/{{.ID}}"
+       target="_blank">@{{.Username}}</a>
+    {{ if .UserGroup }}· {{.UserGroup}}{{ end }}
+  </div>
+  <hr class="border-gray-700">
+  <div>
+    <div class="text-gray-400 mb-2">
+      // teacher notes ({{ len .Notes }})
+    </div>
+    {{ range .Notes }}
+    <div class="p-3 border border-gray-800 rounded mb-1">
+      <div class="text-gray-400 mb-1">
+        @{{.AuthorName}} · {{ formatDateTime .CreatedAt }}
+      </div>
+      <div class="markdown text-sm">
+        {{ markdown .Content }}
+      </div>
+    </div>
+  {{ else }}
+    <p class="text-gray-400 mb-1">
+      No notes about this student yet.
+    </p>
+    {{ end }}
+    <form class="space-y-2 mt-2"
+          hx-post="/user/{{.ID}}/note{{ if .TaskID }}?task={{.TaskID}}{{ end }}"
+          hx-target="#prompter">
+      <textarea class="bg-gray-800 border border-gray-700 text-gray-300 text-xs w-full p-2 rounded"
+                name="note"
+                rows="2"
+                required
+                placeholder="Add a note about this student (visible to teachers only)"></textarea>
+      <div>
+        <button class="bg-blue-800 hover:bg-blue-700 text-xs px-3 py-1 rounded"
+                type="submit">
+          [add note]
+        </button>
+      </div>
+    </form>
+  </div>
+  {{ if .HasCatalog }}
+  <hr class="border-gray-700">
+  <div class="space-y-2">
+    <div class="text-gray-400">
+      // tasks · {{ len .Strip.Chips }} ·
+      <span class="text-green-400">{{.Strip.Passed}} passed</span>
+      {{ if .Strip.Failed }}· <span class="text-red-400">{{.Strip.Failed}} not passed</span>{{ end }}
+      · {{.Strip.Queued}} queued · {{.Strip.Submitted}} submitted
+      {{ if .Strip.Dropped }}· {{.Strip.Dropped}} dropped{{ end }}
+      · {{.Strip.NotStarted}} not started
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      {{ range .Strip.Chips }}
+    <button class="w-20 text-left px-1.5 py-1 rounded border {{ if .Current }}border-blue-500 bg-gray-800{{ else }}border-gray-700 hover:bg-gray-800{{ end }}"
+            type="button"
+            title="{{.Task.Title}}"
+            hx-get="/prompter/user/{{$.ID}}?task={{.Task.ID}}"
+            hx-target="#prompter">
+      <div class="text-gray-100 truncate">
+        {{.Short}}
+      </div>
+    <div class="truncate {{ if eq .State "passed" }}text-green-400{{ else if eq .State "failed" }}text-red-400{{ else if eq .State "queued" }}text-yellow-400{{ else }}text-gray-400{{ end }}">
+      {{.Status}}
+    </div>
+    <div class="truncate">
+      {{ if .OK }}<span class="text-green-400">✓{{.OK}}</span>{{ end }}
+      {{ if .Partial }}<span class="text-yellow-400">~{{.Partial}}</span>{{ end }}
+      {{ if .Fail }}<span class="text-red-400">✗{{.Fail}}</span>{{ end }}
+      &nbsp;
+    </div>
+  </button>
+  {{ end }}
 </div>
-{{ range .Notes }}
-<div class="text-xs p-3 border border-gray-800 rounded mb-1 max-w-2xl">
-  <div class="text-gray-500 mb-1">
-    @{{.AuthorName}} · {{ formatDateTime .CreatedAt }}
+</div>
+{{ with .Sheet }}
+<hr class="border-gray-700">
+<div class="space-y-1">
+  <div class="text-gray-100">
+    {{.Task.Title}}
   </div>
-  <div class="markdown text-sm">
-    {{ markdown .Content }}
+  <div class="text-gray-400">
+    asked {{ len .Asked }}
+    (<span class="text-green-400">✓{{.OK}}</span>
+    <span class="text-yellow-400">~{{.Partial}}</span>
+    <span class="text-red-400">✗{{.Fail}}</span>)
+    · to ask {{.ToAsk}} · topics covered {{.Covered}}/{{.TotalTopics}}
   </div>
+</div>
+{{ if .Asked }}
+<hr class="border-gray-700">
+<div>
+  <div class="text-gray-400 pb-1">
+    // asked
+  </div>
+  {{ range .Asked }}
+  <div class="flex gap-2 py-1 border-b border-gray-800">
+    <span class="w-5 flex-shrink-0 text-right text-gray-400">{{.N}}</span>
+    <span class="w-3 flex-shrink-0"></span>
+    <div class="min-w-0 flex-1">
+      <div class="text-gray-400">
+        {{.Text}}
+      </div>
+      <div class="text-gray-400">
+        {{.Topic}} · {{.Meta}}
+      </div>
+    </div>
+    <form class="flex-shrink-0 flex items-start">
+      <input type="hidden" name="at" value="{{.At}}">
+      <input type="hidden" name="task" value="{{$.TaskID}}">
+    <button class="px-1 {{ if eq .Result "ok" }}text-green-400 font-bold{{ else }}text-gray-400 hover:text-green-400{{ end }}"
+            type="button"
+            aria-label="Mark as answered"
+            hx-post="/prompter/user/{{$.ID}}/check/{{.Index}}"
+            hx-vals='{"result": "ok"}'
+            hx-target="#prompter">
+      ✓
+    </button>
+  <button class="px-1 {{ if eq .Result "partial" }}text-yellow-400 font-bold{{ else }}text-gray-400 hover:text-yellow-400{{ end }}"
+          type="button"
+          aria-label="Mark as partly answered"
+          hx-post="/prompter/user/{{$.ID}}/check/{{.Index}}"
+          hx-vals='{"result": "partial"}'
+          hx-target="#prompter">
+    ~
+  </button>
+<button class="px-1 {{ if eq .Result "fail" }}text-red-400 font-bold{{ else }}text-gray-400 hover:text-red-400{{ end }}"
+        type="button"
+        aria-label="Mark as not answered"
+        hx-post="/prompter/user/{{$.ID}}/check/{{.Index}}"
+        hx-vals='{"result": "fail"}'
+        hx-target="#prompter">
+  ✗
+</button>
+</form>
+</div>
+{{ end }}
 </div>
 {{ else }}
-<p class="text-xs text-gray-500 mb-1">
-  No notes about this student yet.
+<hr class="border-gray-700">
+<div>
+  <div class="text-gray-400 pb-1">
+    // asked
+  </div>
+  <p class="text-gray-300">
+    Nothing asked yet in this task.
+  </p>
+</div>
+{{ end }}
+<hr class="border-gray-700">
+<div class="space-y-1">
+  <div class="text-gray-400">
+    // to ask — sorted by score
+    <a class="text-blue-400 hover:text-blue-300 ml-2"
+       href="/prompter/user/{{$.ID}}/scoring?task={{$.TaskID}}"
+       target="_blank">[scoring]</a>
+  </div>
+  {{ if .OwnSelected }}
+  <div class="flex gap-2 p-2 -mx-2 border border-blue-800 rounded bg-gray-800">
+    <span class="w-5 flex-shrink-0 text-right text-blue-300">–</span>
+    <span class="w-3 flex-shrink-0 text-blue-300">→</span>
+    <form class="min-w-0 flex-1 space-y-1">
+      <input type="hidden" name="task" value="{{$.TaskID}}">
+      <label class="text-gray-400 block" for="prompter-own-question">
+        your own question
+      </label>
+      <textarea id="prompter-own-question"
+                class="bg-gray-900 border border-gray-700 text-gray-300 text-xs w-full p-2 rounded"
+                name="custom"
+                rows="2"
+                maxlength="1000"
+                autofocus
+                placeholder="Type the question, then mark the answer"></textarea>
+      <div class="flex flex-wrap gap-2">
+        {{ template "prompter_answer_buttons" $.ID }}
+      </div>
+    </form>
+  </div>
+{{ else }}
+  <button class="w-full text-left flex gap-2 py-1 border-b border-gray-800 hover:bg-gray-800"
+          type="button"
+          title="Ask your own question"
+          hx-get="/prompter/user/{{$.ID}}?task={{$.TaskID}}&now=own"
+          hx-target="#prompter">
+    <span class="w-5 flex-shrink-0 text-right text-gray-400">–</span>
+    <span class="w-3 flex-shrink-0 text-gray-400">·</span>
+    <span class="min-w-0 flex-1 text-gray-400">your own question…</span>
+  </button>
+  {{ end }}
+  {{ range .ToAskRows }}
+  {{ if .Selected }}
+  <div class="flex gap-2 p-2 -mx-2 border border-blue-800 rounded bg-gray-800">
+    <span class="w-5 flex-shrink-0 text-right text-blue-300">{{.N}}</span>
+    <span class="w-3 flex-shrink-0 text-blue-300">→</span>
+    <div class="min-w-0 flex-1 space-y-1">
+      <div class="text-gray-100 text-sm">
+        {{.Text}}
+      </div>
+      <div class="text-gray-400">
+        {{ template "prompter_why" .Why }} · {{.Topic}}{{ if .Note }} · {{.Note}}{{ end }}
+        {{ if .Leak }}· <span class="text-yellow-400">{{.Leak}}</span>{{ end }}
+      </div>
+      <form class="flex flex-wrap gap-2 pt-1">
+        <input type="hidden" name="question" value="{{.Ref}}">
+        <input type="hidden" name="task" value="{{$.TaskID}}">
+        {{ template "prompter_answer_buttons" $.ID }}
+      </form>
+    </div>
+  </div>
+{{ else }}
+  <button class="w-full text-left flex gap-2 py-1 border-b border-gray-800 hover:bg-gray-800"
+          type="button"
+          title="Select this question"
+          hx-get="/prompter/user/{{$.ID}}?task={{$.TaskID}}&now={{.Ref}}"
+          hx-target="#prompter">
+    <span class="w-5 flex-shrink-0 text-right text-gray-400">{{.N}}</span>
+    <span class="w-3 flex-shrink-0 text-gray-400">·</span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-gray-300">{{.Text}}</span>
+      <span class="block text-gray-400">{{ template "prompter_why" .Why }} · {{.Topic}}{{ if .Note }} · {{.Note}}{{ end }}</span>
+    </span>
+  </button>
+  {{ end }}
+  {{ end }}
+</div>
+<hr class="border-gray-700">
+<div class="space-y-1">
+  <div class="text-gray-400">
+    // suggested comment · today's answers in this task
+  </div>
+  {{ if .Comment }}
+  <pre id="prompter-comment"
+       class="text-gray-300 p-2 border border-gray-700 rounded whitespace-pre-wrap">{{.Comment}}</pre>
+  <button class="text-blue-400 hover:text-blue-300"
+          type="button"
+          data-action="copy"
+          data-copy="prompter-comment">
+    [copy]
+  </button>
+  <button class="text-blue-400 hover:text-blue-300 ml-2"
+          type="button"
+          data-action="insert-review"
+          data-copy="prompter-comment"
+          data-student="{{$.ID}}"
+          data-task="{{$.TaskID}}">
+    [insert into review]
+  </button>
+{{ else }}
+  <p class="text-gray-400">
+    Fills in as you mark answers.
+  </p>
+  {{ end }}
+</div>
+{{ else }}
+<hr class="border-gray-700">
+<p class="text-gray-400">
+  {{ if .TaskID }}
+  No questions are defined for this task.
+{{ else }}
+  Pick a task above, or open the student's task in the shared window.
+  {{ end }}
 </p>
 {{ end }}
-<form class="space-y-2 max-w-2xl mt-2"
-      hx-post="/user/{{.ID}}/note"
-      hx-target="#prompter">
-  <textarea class="bg-gray-800 border border-gray-700 text-gray-300 text-xs w-full p-2 rounded"
-            name="note"
-            rows="3"
-            required
-            placeholder="Add a note about this student (visible to teachers only)"></textarea>
-  <div>
-    <button class="bg-blue-800 hover:bg-blue-700 text-xs px-3 py-1 rounded"
-            type="submit">
-      [add note]
-    </button>
-  </div>
-</form>
+{{ end }}
+</div>

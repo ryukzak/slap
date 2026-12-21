@@ -324,10 +324,10 @@ function prompterSend(msg) {
   if (prompterChannel) prompterChannel.postMessage(msg);
 }
 
-function prompterSetFocus(studentID) {
+function prompterSetFocus(studentID, taskID) {
   if (!studentID) return;
-  prompterFocus = studentID;
-  prompterSend({ type: "focus", student: studentID });
+  prompterFocus = { student: studentID, task: taskID || "" };
+  prompterSend({ type: "focus", student: studentID, task: taskID || "" });
 }
 
 function prompterUpdateHints() {
@@ -341,7 +341,58 @@ document.addEventListener("click", function (e) {
   if (btn && btn.getAttribute("data-action") === "open-prompter") {
     window.open("/prompter", "slap-prompter", "popup,width=640,height=800");
   }
+  // [copy]: puts the text of the element named by data-copy on the clipboard.
+  if (btn && btn.getAttribute("data-action") === "copy" && navigator.clipboard) {
+    var src = document.getElementById(btn.getAttribute("data-copy"));
+    if (src) navigator.clipboard.writeText(src.textContent.trim());
+  }
+  // [insert into review] (prompter): sends the text of data-copy to the
+  // shared window, which appends it to the open review of that student and
+  // task and confirms; without a confirmation the button says so.
+  if (btn && btn.getAttribute("data-action") === "insert-review" && prompterChannel) {
+    var text = document.getElementById(btn.getAttribute("data-copy"));
+    if (!text) return;
+    pendingReview = btn;
+    btn.textContent = "[sending…]";
+    prompterSend({
+      type: "insert-review",
+      student: btn.getAttribute("data-student"),
+      task: btn.getAttribute("data-task"),
+      text: text.textContent.trim()
+    });
+    setTimeout(function () {
+      if (pendingReview === btn) {
+        pendingReview = null;
+        btn.textContent = "[no open review for this student]";
+      }
+    }, 800);
+  }
 });
+
+// The prompter's [insert into review] button waiting for a confirmation.
+var pendingReview = null;
+
+// prompterReviewField finds, in a shared window, the review textarea of the
+// student's task: their record on the lesson page (opened if folded) or the
+// feedback form on the task page.
+function prompterReviewField(student, task) {
+  var records = document.querySelectorAll("details[data-prompter-student][data-prompter-task]");
+  for (var i = 0; i < records.length; i++) {
+    var d = records[i];
+    if (d.getAttribute("data-prompter-student") === student && d.getAttribute("data-prompter-task") === task) {
+      var field = d.querySelector('textarea[name="content"]');
+      if (field) {
+        d.open = true;
+        return field;
+      }
+    }
+  }
+  var focus = document.querySelector("[data-prompter-focus]");
+  if (focus && focus.getAttribute("data-prompter-focus") === student && focus.getAttribute("data-prompter-task") === task) {
+    return document.getElementById("journal-content");
+  }
+  return null;
+}
 
 document.addEventListener("DOMContentLoaded", function () {
   if (!prompterChannel) return;
@@ -349,12 +400,19 @@ document.addEventListener("DOMContentLoaded", function () {
   if (document.getElementById("prompter")) {
     // This is the prompter. Refocusing the shown student (lesson records
     // refresh, a new shared tab) must not wipe a note being typed.
-    var shownStudent = null;
+    var shown = null;
     prompterChannel.onmessage = function (e) {
       if (e.data.type === "ping") prompterSend({ type: "pong" });
-      if (e.data.type === "focus" && e.data.student !== shownStudent) {
-        shownStudent = e.data.student;
-        htmx.ajax("GET", "/prompter/user/" + encodeURIComponent(e.data.student), "#prompter");
+      if (e.data.type === "review-inserted" && pendingReview) {
+        pendingReview.textContent = "[inserted ✓]";
+        pendingReview = null;
+      }
+      var key = e.data.student + "|" + (e.data.task || "");
+      if (e.data.type === "focus" && key !== shown) {
+        shown = key;
+        var url = "/prompter/user/" + encodeURIComponent(e.data.student);
+        if (e.data.task) url += "?task=" + encodeURIComponent(e.data.task);
+        htmx.ajax("GET", url, "#prompter");
       }
     };
     window.addEventListener("pagehide", function () { prompterSend({ type: "bye" }); });
@@ -365,7 +423,16 @@ document.addEventListener("DOMContentLoaded", function () {
   prompterChannel.onmessage = function (e) {
     if (e.data.type === "pong" || e.data.type === "hello") prompterOpen = true;
     if (e.data.type === "bye") prompterOpen = false;
-    if (e.data.type === "hello" && prompterFocus) prompterSetFocus(prompterFocus);
+    if (e.data.type === "hello" && prompterFocus) prompterSetFocus(prompterFocus.student, prompterFocus.task);
+    if (e.data.type === "insert-review") {
+      var field = prompterReviewField(e.data.student, e.data.task);
+      if (field) {
+        field.value = field.value.trim() ? field.value.replace(/\s+$/, "") + "\n\n" + e.data.text : e.data.text;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.focus();
+        prompterSend({ type: "review-inserted" });
+      }
+    }
     prompterUpdateHints();
   };
   prompterSend({ type: "ping" });
@@ -373,13 +440,13 @@ document.addEventListener("DOMContentLoaded", function () {
   setTimeout(prompterUpdateHints, 300);
 
   var focus = document.querySelector("[data-prompter-focus]");
-  if (focus) prompterSetFocus(focus.getAttribute("data-prompter-focus"));
+  if (focus) prompterSetFocus(focus.getAttribute("data-prompter-focus"), focus.getAttribute("data-prompter-task"));
 
   // Lesson page: the opened record's student is in focus.
   document.addEventListener("toggle", function (e) {
     var d = e.target;
     if (d.open && d.getAttribute && d.getAttribute("data-prompter-student")) {
-      prompterSetFocus(d.getAttribute("data-prompter-student"));
+      prompterSetFocus(d.getAttribute("data-prompter-student"), d.getAttribute("data-prompter-task"));
     }
   }, true);
 
