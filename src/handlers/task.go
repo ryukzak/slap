@@ -66,9 +66,9 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 		// reviewing it here would count as the lesson's check or drop it from the
 		// lesson queue first. Uses the same predicate as the review handler.
 		CheckCountsForLesson bool
-		// Lessons holds the lessons that the journal's register/revoke records
-		// point at, keyed by lesson ID; deleted lessons are absent.
-		Lessons map[string]*storage.Lesson
+		// Journal is TaskRecords as shown in the journal, with the student's
+		// submit/register/drop runs folded.
+		Journal []journalEntry
 	}
 
 	model := TaskViewModel{
@@ -108,20 +108,21 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	model.TaskRecords = rawRecords
 
-	model.Lessons = map[string]*storage.Lesson{}
+	lessons := map[string]*storage.Lesson{}
 	for _, r := range rawRecords {
 		if r.LessonID == "" {
 			continue
 		}
-		if _, seen := model.Lessons[r.LessonID]; seen {
+		if _, seen := lessons[r.LessonID]; seen {
 			continue
 		}
 		if lesson, err := DB.GetLesson(r.LessonID); err == nil {
-			model.Lessons[r.LessonID] = lesson
+			lessons[r.LessonID] = lesson
 		} else {
-			model.Lessons[r.LessonID] = nil
+			lessons[r.LessonID] = nil
 		}
 	}
+	model.Journal = foldJournal(rawRecords, lessons)
 
 	if tags, err := DB.TaskTags(userIDFromURL, taskID); err != nil {
 		log.Printf("Error computing tags for user %s task %s: %v", userIDFromURL, taskID, err)
@@ -133,13 +134,80 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 		model.WaitingMessage = formatWaitingMessage(remaining)
 	}
 
-	var pending, queued, dropped, checked int
 	for _, r := range rawRecords {
 		if r.Type == storage.ReviewedRecord && r.AuthorID != r.StudentID {
 			if score := util.ExtractScore(r.Content); score != "" && model.Score == "" {
 				model.Score = score
 			}
 		}
+	}
+	model.JournalSummary = recordCounts(rawRecords)
+
+	renderPage(w, r, "templates/task.html", model)
+}
+
+// journalEntry is one record of the task page journal.
+type journalEntry struct {
+	Record storage.TaskRecord
+	// Number is the record's 1-based position, oldest first (#1).
+	Number int
+	// Lesson is the lesson a register/revoke record points at; nil if deleted.
+	Lesson *storage.Lesson
+	// ShowContent is false for a folded record whose text repeats the one
+	// before it (register and drop records copy the submitted text).
+	ShowContent bool
+	// Folded holds the older records of a run of the student's own
+	// submit/register/drop records, newest first, shown collapsed under the
+	// run's newest record. A teacher's record ends a run.
+	Folded        []journalEntry
+	FoldedSummary string
+}
+
+// foldJournal groups newest-first records into journal entries: each run of
+// the student's own submit/register/drop records becomes one entry for its
+// newest record, with the rest of the run in Folded.
+func foldJournal(records []storage.TaskRecord, lessons map[string]*storage.Lesson) []journalEntry {
+	foldable := func(r storage.TaskRecord) bool {
+		return r.AuthorID == r.StudentID && r.Type != storage.ReviewedRecord
+	}
+	entry := func(i int) journalEntry {
+		return journalEntry{
+			Record:      records[i],
+			Number:      len(records) - i,
+			Lesson:      lessons[records[i].LessonID],
+			ShowContent: true,
+		}
+	}
+
+	var journal []journalEntry
+	for i := 0; i < len(records); i++ {
+		head := entry(i)
+		if !foldable(records[i]) {
+			journal = append(journal, head)
+			continue
+		}
+		end := i + 1
+		for end < len(records) && foldable(records[end]) {
+			end++
+		}
+		for k := i + 1; k < end; k++ {
+			e := entry(k)
+			e.ShowContent = k == end-1 || records[k].Content != records[k+1].Content
+			head.Folded = append(head.Folded, e)
+		}
+		if len(head.Folded) > 0 {
+			head.FoldedSummary = recordCounts(records[i+1 : end])
+		}
+		journal = append(journal, head)
+		i = end - 1
+	}
+	return journal
+}
+
+// recordCounts summarizes records by type, e.g. "p:2 q:1 d:1".
+func recordCounts(records []storage.TaskRecord) string {
+	var pending, queued, dropped, checked int
+	for _, r := range records {
 		switch r.Type {
 		case storage.SubmitRecord:
 			pending++
@@ -164,9 +232,7 @@ func TaskDetailHandler(w http.ResponseWriter, r *http.Request) {
 	if dropped > 0 {
 		parts = append(parts, fmt.Sprintf("d:%d", dropped))
 	}
-	model.JournalSummary = strings.Join(parts, " ")
-
-	renderPage(w, r, "templates/task.html", model)
+	return strings.Join(parts, " ")
 }
 
 // waitingPeriodRemaining returns how long until the student may re-register the
