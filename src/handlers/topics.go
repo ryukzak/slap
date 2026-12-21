@@ -563,6 +563,7 @@ func PrompterScoringHandler(w http.ResponseWriter, r *http.Request) {
 	type column struct {
 		Name   string
 		Weight string
+		Help   string // shown on hover
 	}
 	type row struct {
 		N                                        int
@@ -573,7 +574,7 @@ func PrompterScoringHandler(w http.ResponseWriter, r *http.Request) {
 	num := func(x float64) string { return strconv.FormatFloat(x, 'g', -1, 64) }
 	var cols []column
 	for _, f := range config.ScoringFeatures {
-		cols = append(cols, column{Name: f, Weight: num(weights[f])})
+		cols = append(cols, column{Name: f, Weight: num(weights[f]), Help: config.ScoringFeatureHelp[f]})
 	}
 	var rows []row
 	for i, c := range cands {

@@ -149,5 +149,8 @@ func TestParseTopicsScoring(t *testing.T) {
 		if _, ok := DefaultScoring[f]; !ok {
 			t.Errorf("no default weight for %s", f)
 		}
+		if ScoringFeatureHelp[f] == "" {
+			t.Errorf("no help text for %s (shown on the scoring page)", f)
+		}
 	}
 }

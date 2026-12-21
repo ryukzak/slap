@@ -34,6 +34,18 @@ var ScoringFeatures = []string{
 	"heard_recently",     // number of other students asked it in this lesson (or 24h)
 }
 
+// ScoringFeatureHelp explains each feature on the prompter's scoring page.
+var ScoringFeatureHelp = map[string]string{
+	"recheck":            "1 if the topic's latest answer was \"no answer\" or \"partly\": the topic needs a re-check. Counts answers in this task for ask: each-task topics, in any task for ask: once.",
+	"new_topic":          "1 if the topic has no answers yet (in this task for ask: each-task topics, in any task for ask: once).",
+	"covered":            "1 if the topic is covered: an OK answer and nothing failed after it. A covered topic is never shown on the sheet.",
+	"task_bound":         "1 if the topic is about this task itself: ask: each-task, or the category has this task only. Puts the ISA, variant and solution before shared topics (tooling, ISA families).",
+	"never_asked":        "1 if this question was never asked to the student, in any task. Prefers a question the student has not had.",
+	"answered_ok_before": "1 if the student's last answer to this question was OK, in any task. Pushes an already answered question down.",
+	"failed_before":      "1 if the student's last answer to this question was \"no answer\" or \"partly\". A re-check prefers another question of the topic.",
+	"heard_recently":     "How many other students got this question in this lesson (or in the last 24 hours without a current lesson): they may have heard it.",
+}
+
 // DefaultScoring orders re-check → new topic, task-bound topics first within
 // each, then prefers questions new to the student and not heard by others in
 // the room.

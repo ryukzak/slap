@@ -123,22 +123,38 @@
           <th class="text-left px-2 py-1 border-b border-gray-700">
             question
           </th>
-          <th class="text-left px-2 py-1 border-b border-gray-700">
-            sheet
+          <th class="text-left px-2 py-1 border-b border-gray-700 relative group">
+            <span class="cursor-help underline decoration-dotted underline-offset-4"
+                  tabindex="0">sheet</span>
+            <div class="hidden group-hover:block group-focus-within:block absolute z-20 top-full left-0 mt-1 w-72 p-2 rounded border border-gray-600 bg-gray-800 text-gray-200 text-left font-normal whitespace-normal shadow-lg">
+              shown: the topic's best question, on the sheet. alternative: another question of the same topic (lower score or a tie lost). covered: the topic is covered and not offered.
+            </div>
           </th>
           {{ range .Columns }}
-          <th class="text-right px-2 py-1 border-b border-gray-700 whitespace-nowrap">
-            {{.Name}}
+          <th class="text-right px-2 py-1 border-b border-gray-700 whitespace-nowrap relative group">
+            <span class="cursor-help underline decoration-dotted underline-offset-4"
+                  tabindex="0">{{.Name}}</span>
             <div class="text-gray-300">
               ×{{.Weight}}
             </div>
+            <div class="hidden group-hover:block group-focus-within:block absolute z-20 top-full right-0 mt-1 w-72 p-2 rounded border border-gray-600 bg-gray-800 text-gray-200 text-left font-normal whitespace-normal shadow-lg">
+              {{.Help}} Weight: ×{{.Weight}}.
+            </div>
           </th>
           {{ end }}
-          <th class="text-right px-2 py-1 border-b border-gray-700">
-            score
+          <th class="text-right px-2 py-1 border-b border-gray-700 relative group">
+            <span class="cursor-help underline decoration-dotted underline-offset-4"
+                  tabindex="0">score</span>
+            <div class="hidden group-hover:block group-focus-within:block absolute z-20 top-full right-0 mt-1 w-72 p-2 rounded border border-gray-600 bg-gray-800 text-gray-200 text-left font-normal whitespace-normal shadow-lg">
+              Σ value × weight over the feature columns. The sheet shows the best question of each uncovered topic, highest score first; ties keep the catalog order.
+            </div>
           </th>
-          <th class="text-left px-2 py-1 border-b border-gray-700">
-            comment
+          <th class="text-left px-2 py-1 border-b border-gray-700 relative group">
+            <span class="cursor-help underline decoration-dotted underline-offset-4"
+                  tabindex="0">comment</span>
+            <div class="hidden group-hover:block group-focus-within:block absolute z-20 top-full left-0 mt-1 w-72 p-2 rounded border border-gray-600 bg-gray-800 text-gray-200 text-left font-normal whitespace-normal shadow-lg">
+              How the feature values were derived: the topic's status and scope, whether it is task-bound, and this student's history with the question.
+            </div>
           </th>
         </tr>
       </thead>
