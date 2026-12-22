@@ -15,6 +15,7 @@
       data-prompter-focus="{{.StudentID}}"
       data-prompter-task="{{.ID}}"></span>
 {{ end }}
+{{ if or .IsTeacher (not .TaskRecords) }}
 <section class="mb-8">
   <details class="group task-description"{{ if not .TaskRecords }} open{{ end }}>
     <summary class="text-xs text-gray-500 mb-2 flex items-center cursor-pointer list-none">
@@ -28,6 +29,7 @@
     </div>
   </details>
 </section>
+{{ end }}
 {{ if .Variant }}
 <section class="mb-8">
   <div class="text-xs text-gray-500 mb-2">
@@ -158,38 +160,26 @@
     </span>
   </div>
   <ul class="space-y-1">
-    {{$total := len .TaskRecords}}
-    {{ range $i, $record := .TaskRecords }}
+    {{ range .Journal }}
     <li class="border-b border-gray-800 py-1 target:bg-gray-800"
-        id="record-{{ sub $total $i }}">
-      <div class="text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1">
-        <div class="flex flex-wrap items-center gap-x-2">
-          <span class="text-gray-600">#{{ sub $total $i }}</span>
-          <span class="{{ if ne $record.AuthorID $record.StudentID }}journal-author-teacher{{ else }}journal-author-student{{ end }}">@{{$record.AuthorName}}</span>
-          <span class="text-gray-500">{{ formatDateTime $record.CreatedAt }}</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-x-2 ml-auto">
-          {{ if or (eq $record.Type "register") (eq $record.Type "revoke") }}
-          {{ with index $.Lessons $record.LessonID }}
-          <a class="journal-lesson-link text-blue-400 hover:text-blue-300"
-             href="/lesson/{{.ID}}">lesson: {{ formatDateTime .DateTime }} @{{.TeacherName}}</a>
+        id="record-{{.Number}}">
+      {{ template "journal_record" . }}
+      {{ if .Folded }}
+      <details class="group journal-fold mt-1">
+        <summary class="text-xs text-gray-500 cursor-pointer list-none">
+          <span class="group-open:hidden">[+]</span>
+          <span class="hidden group-open:inline">[-]</span>
+          <span>{{ len .Folded }} earlier {{ if eq (len .Folded) 1 }}record{{ else }}records{{ end }} ({{.FoldedSummary}})</span>
+        </summary>
+        <ul class="space-y-1 mt-1 pl-3 border-l border-gray-800">
+          {{ range .Folded }}
+          <li class="py-1 target:bg-gray-800" id="record-{{.Number}}">
+            {{ template "journal_record" . }}
+          </li>
           {{ end }}
-          {{ end }}
-          {{ if eq $record.Type "submit" }}
-          <span class="text-blue-400">Pending</span>
-          {{ else if eq $record.Type "register" }}
-          <a class="text-yellow-400 hover:text-yellow-300"
-             href="/lesson/{{$record.LessonID}}">Queued</a>
-          {{ else if eq $record.Type "revoke" }}
-          <span class="text-red-400">{{ if ne $record.AuthorID $record.StudentID }}Removed{{ else }}Dropped{{ end }}</span>
-          {{ else if eq $record.Type "reviewed" }}
-          <span class="text-green-400">Checked</span>
-          {{ end }}
-        </div>
-      </div>
-      <div class="markdown text-sm">
-        {{ markdown $record.Content }}
-      </div>
+        </ul>
+      </details>
+      {{ end }}
     </li>
   {{ else }}
     <li class="text-xs text-gray-400">
@@ -198,4 +188,46 @@
     {{ end }}
   </ul>
 </section>
+{{ if and (not .IsTeacher) .TaskRecords }}
+<section class="mb-8 task-description">
+  <div class="text-xs text-gray-500 mb-2">
+    // description
+  </div>
+  <div class="text-sm markdown">
+    {{ markdown .Description }}
+  </div>
+</section>
+{{ end }}
+{{ end }}
+{{ define "journal_record" }}
+<div class="text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1">
+  <div class="flex flex-wrap items-center gap-x-2">
+    <span class="text-gray-600">#{{.Number}}</span>
+    <span class="{{ if ne .Record.AuthorID .Record.StudentID }}journal-author-teacher{{ else }}journal-author-student{{ end }}">@{{.Record.AuthorName}}</span>
+    <span class="text-gray-500">{{ formatDateTime .Record.CreatedAt }}</span>
+  </div>
+  <div class="flex flex-wrap items-center gap-x-2 ml-auto">
+    {{ if or (eq .Record.Type "register") (eq .Record.Type "revoke") }}
+    {{ with .Lesson }}
+    <a class="journal-lesson-link text-blue-400 hover:text-blue-300"
+       href="/lesson/{{.ID}}">lesson: {{ formatDateTime .DateTime }} @{{.TeacherName}}</a>
+    {{ end }}
+    {{ end }}
+    {{ if eq .Record.Type "submit" }}
+    <span class="text-blue-400">Pending</span>
+    {{ else if eq .Record.Type "register" }}
+    <a class="text-yellow-400 hover:text-yellow-300"
+       href="/lesson/{{.Record.LessonID}}">Queued</a>
+    {{ else if eq .Record.Type "revoke" }}
+    <span class="text-red-400">{{ if ne .Record.AuthorID .Record.StudentID }}Removed{{ else }}Dropped{{ end }}</span>
+    {{ else if eq .Record.Type "reviewed" }}
+    <span class="text-green-400">Checked</span>
+    {{ end }}
+  </div>
+</div>
+{{ if .ShowContent }}
+<div class="markdown text-sm">
+  {{ markdown .Record.Content }}
+</div>
+{{ end }}
 {{ end }}
