@@ -3,8 +3,8 @@
 #   1. Shows a [lesson] link (between the Queued status and [task]) for
 #      any row whose latest record is a lesson registration, linking to
 #      /lesson/{lessonID}.
-#   2. Offers a Queued filter pill that, when toggled on, hides every row
-#      that isn't currently queued.
+#   2. Offers a status filter (status: [any] [queued]); [queued] hides
+#      every row that isn't currently queued.
 #   3. Enumerates every shown row with a leading #N, renumbered to the
 #      currently visible rows (not the full unfiltered set).
 #
@@ -140,10 +140,10 @@ body contains "@QueueTagBob"
 body contains "#1"
 body contains "#2"
 body contains "href=\"/lesson/{{lesson_id}}\""
-body contains "href=\"?scored=true&amp;unscored=true&amp;queued=true\""
+body contains "href=\"?score=any&amp;status=queued\">[queued]</a>"
 
-# Step 5: Turning the Queued pill on hides Bob's row and renumbers to just #1.
-GET {{base_url}}/tags/queuedtag?scored=true&unscored=true&queued=true
+# Step 5: Picking [queued] hides Bob's row and renumbers to just #1.
+GET {{base_url}}/tags/queuedtag?score=any&status=queued
 Cookie: user_data={{teacher_token}}
 
 HTTP 200

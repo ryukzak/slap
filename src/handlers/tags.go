@@ -35,49 +35,60 @@ type TagRow struct {
 	Score string
 }
 
-// TagScoreFilter controls whether scored and/or unscored student+task pairs,
-// and whether only queued ones, show up on the tag detail page. Scored and
-// Unscored are enabled by default (no filter query params at all); once
-// either "scored" or "unscored" appears in the query, both are read
-// explicitly from it. Queued defaults to off (no filtering by queue status).
-type TagScoreFilter struct {
-	Scored   bool
-	Unscored bool
-	Queued   bool
-
-	// Href* toggle just that one bucket, keeping the others as-is.
-	HrefScored   string
-	HrefUnscored string
-	HrefQueued   string
+// TagFilterOption is one choice in a filter row of the tag detail page.
+type TagFilterOption struct {
+	Label  string
+	Href   string
+	Active bool
 }
 
-func parseTagScoreFilter(r *http.Request) TagScoreFilter {
+// TagFilter narrows the tag detail page by score ("any", "scored",
+// "unscored") and by status ("any", "queued"). Each filter row is pick-one;
+// a missing or unknown query value means "any".
+type TagFilter struct {
+	Score  string
+	Status string
+
+	ScoreOptions  []TagFilterOption
+	StatusOptions []TagFilterOption
+}
+
+func parseTagFilter(r *http.Request) TagFilter {
 	q := r.URL.Query()
-	scored, unscored := true, true
-	if q.Has("scored") || q.Has("unscored") {
-		scored = q.Get("scored") == "true"
-		unscored = q.Get("unscored") == "true"
+	score := q.Get("score")
+	if score != "scored" && score != "unscored" {
+		score = "any"
 	}
-	queued := q.Get("queued") == "true"
-
-	href := func(s, u, qd bool) string {
-		return fmt.Sprintf("?scored=%t&unscored=%t&queued=%t", s, u, qd)
+	status := q.Get("status")
+	if status != "queued" {
+		status = "any"
 	}
 
-	return TagScoreFilter{
-		Scored: scored, Unscored: unscored, Queued: queued,
-		HrefScored:   href(!scored, unscored, queued),
-		HrefUnscored: href(scored, !unscored, queued),
-		HrefQueued:   href(scored, unscored, !queued),
+	href := func(sc, st string) string {
+		return fmt.Sprintf("?score=%s&status=%s", sc, st)
 	}
+
+	f := TagFilter{Score: score, Status: status}
+	for _, o := range [][2]string{{"any", "any"}, {"scored", "scored"}, {"unscored", "no score"}} {
+		f.ScoreOptions = append(f.ScoreOptions,
+			TagFilterOption{Label: o[1], Href: href(o[0], status), Active: o[0] == score})
+	}
+	for _, o := range [][2]string{{"any", "any"}, {"queued", "queued"}} {
+		f.StatusOptions = append(f.StatusOptions,
+			TagFilterOption{Label: o[1], Href: href(score, o[0]), Active: o[0] == status})
+	}
+	return f
 }
 
-// Allows reports whether a row with the given score passes this filter.
-func (f TagScoreFilter) Allows(hasScore bool) bool {
-	if hasScore {
-		return f.Scored
+// Allows reports whether a row passes this filter.
+func (f TagFilter) Allows(hasScore, queued bool) bool {
+	switch {
+	case f.Score == "scored" && !hasScore, f.Score == "unscored" && hasScore:
+		return false
+	case f.Status == "queued" && !queued:
+		return false
 	}
-	return f.Unscored
+	return true
 }
 
 // latestScore returns the current numeric score for a newest-first record
@@ -210,7 +221,7 @@ func TagDetailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tagName := mux.Vars(r)["tag"]
-	filter := parseTagScoreFilter(r)
+	filter := parseTagFilter(r)
 
 	users, err := DB.ListUsers()
 	if err != nil {
@@ -261,10 +272,7 @@ func TagDetailHandler(w http.ResponseWriter, r *http.Request) {
 			score := latestScore(records)
 
 			totalRows++
-			if !filter.Allows(score != "") {
-				continue
-			}
-			if filter.Queued && records[0].Type != storage.RegisterRecord {
+			if !filter.Allows(score != "", records[0].Type == storage.RegisterRecord) {
 				continue
 			}
 
@@ -295,7 +303,7 @@ func TagDetailHandler(w http.ResponseWriter, r *http.Request) {
 		TagName       string
 		Rows          []TagRow
 		TotalRows     int
-		Filter        TagScoreFilter
+		Filter        TagFilter
 	}{
 		SessionUserID: user.ID,
 		TagName:       tagName,

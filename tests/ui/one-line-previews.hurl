@@ -80,24 +80,22 @@ body not contains "# Own topic {{student_id}}"
 body not contains "{{student_username}}:"
 body matches "(?s)[^@]Test Teacher:\\s*Teacher note on task2 {{student_id}}"
 
-# Step 4: The tag page says which filters are applied
+# Step 4: The tag page shows the selected filter options as plain text and
+# the others as links
 GET {{base_url}}/tags/nosuchtag{{student_id}}
 Cookie: user_data={{student_token}}
 
 HTTP 200
 [Asserts]
-body matches "(?s)tag-filter-summary[^>]*>\\s*showing: scored and unscored"
+body matches "(?s)score:</span>\\s*<span[^>]*>\\[any\\]</span>"
+body matches "(?s)status:</span>\\s*<span[^>]*>\\[any\\]</span>"
 
-GET {{base_url}}/tags/nosuchtag{{student_id}}?scored=true&unscored=false&queued=true
+GET {{base_url}}/tags/nosuchtag{{student_id}}?score=scored&status=queued
 Cookie: user_data={{student_token}}
 
 HTTP 200
 [Asserts]
-body matches "(?s)tag-filter-summary[^>]*>\\s*showing: scored only · queued only"
-
-GET {{base_url}}/tags/nosuchtag{{student_id}}?scored=false&unscored=false&queued=false
-Cookie: user_data={{student_token}}
-
-HTTP 200
-[Asserts]
-body matches "(?s)tag-filter-summary[^>]*>\\s*showing: nothing"
+body contains ">[scored]</span>"
+body contains ">[queued]</span>"
+body contains "href=\"?score=any&amp;status=queued\">[any]</a>"
+body contains "href=\"?score=scored&amp;status=any\">[any]</a>"
