@@ -7,7 +7,7 @@
 <section class="mb-8">
   <div class="text-xs text-gray-500 mb-2">
     // #{{.TagName}}
-    ({{ len .Rows }}{{ if ne (len .Rows) .TotalRows }} of {{.TotalRows}}{{ end }})
+    ({{.ShownRows}}{{ if ne .ShownRows .TotalRows }} of {{.TotalRows}}{{ end }})
   </div>
   <div class="tag-filter text-xs mb-1">
     <span class="text-gray-500 inline-block w-14">score:</span>
@@ -29,46 +29,49 @@
     {{ end }}
     {{ end }}
   </div>
-  {{ if .Rows }}
+  {{ range .Groups }}
+  <div class="tag-group text-xs mt-4 mb-1 flex items-center space-x-2">
+    <span class="{{ if eq .Status "Checked" }}text-green-400{{ else if eq .Status "Queued" }}text-yellow-400{{ else if eq .Status "Dropped" }}text-red-400{{ else }}text-blue-400{{ end }}">{{.Status}}</span>
+    <span class="text-gray-400 truncate">{{.TaskTitle}}</span>
+    <span class="text-gray-600">({{ len .Rows }})</span>
+  </div>
   <ul class="space-y-1">
-    {{ range $i, $row := .Rows }}
+    {{ range $row := .Rows }}
     <li class="border border-gray-800 rounded p-3 mb-1">
       <div class="text-xs flex items-center justify-between mb-1">
         <div class="flex items-center space-x-2 min-w-0">
-          <span class="text-gray-600 flex-shrink-0">#{{ add $i 1 }}</span>
-          <a class="text-blue-400 hover:text-blue-300 flex-shrink-0"
+          <span class="text-gray-600 flex-shrink-0">#{{$row.N}}</span>
+          <a class="text-blue-400 hover:text-blue-300 truncate"
              href="/user/{{$row.StudentID}}">@{{$row.StudentName}}</a>
-          <span class="text-gray-400 truncate">{{$row.TaskTitle}}</span>
         </div>
         <div class="flex items-center space-x-2 flex-shrink-0">
           {{ if $row.Score }}
           <span class="text-green-300">{{$row.Score}}</span>
           {{ end }}
-        <span class="{{ if eq $row.Status "reviewed" }}text-green-400{{ else if eq $row.Status "register" }}text-yellow-400{{ else if eq $row.Status "revoke" }}text-red-400{{ else }}text-blue-400{{ end }}">
-        {{ if eq $row.Status "reviewed" }}Checked{{ else if eq $row.Status "register" }}Queued{{ else if eq $row.Status "revoke" }}Dropped{{ else }}Pending{{ end }}
-        </span>
-        {{ if eq $row.Status "register" }}
-        <a class="text-blue-400 hover:text-blue-300"
-           href="/lesson/{{$row.LessonID}}">[lesson]</a>
-        {{ end }}
-        <a class="text-blue-400 hover:text-blue-300"
-           href="/user/{{$row.StudentID}}/task/{{$row.TaskID}}">[task]</a>
+          {{ if eq $row.Status "register" }}
+          <a class="text-blue-400 hover:text-blue-300"
+             href="/lesson/{{$row.LessonID}}">[lesson]</a>
+          {{ end }}
+          <a class="text-blue-400 hover:text-blue-300"
+             href="/user/{{$row.StudentID}}/task/{{$row.TaskID}}">[task]</a>
+        </div>
       </div>
-    </div>
-    <p class="text-xs text-gray-400">
-      {{ getTitle (firstLine $row.Excerpt) }}
-    </p>
-  </li>
-  {{ end }}
-</ul>
-{{ else if eq .TotalRows 0 }}
-<p class="text-xs text-gray-400">
-  No tasks currently tagged #{{.TagName}}.
-</p>
+      <p class="text-xs text-gray-400">
+        {{ getTitle (firstLine $row.Excerpt) }}
+      </p>
+    </li>
+    {{ end }}
+  </ul>
 {{ else }}
-<p class="text-xs text-gray-400">
-  No tasks match the current filter.
-</p>
-{{ end }}
+  {{ if eq .TotalRows 0 }}
+  <p class="text-xs text-gray-400">
+    No tasks currently tagged #{{.TagName}}.
+  </p>
+{{ else }}
+  <p class="text-xs text-gray-400">
+    No tasks match the current filter.
+  </p>
+  {{ end }}
+  {{ end }}
 </section>
 {{end}}

@@ -33,6 +33,32 @@ type TagRow struct {
 	// leading number of the most recent teacher record that has one), or ""
 	// if it has never been scored.
 	Score string
+	// N is the row's number over all shown rows, across groups.
+	N int
+}
+
+// TagGroup is the shown rows of one status and one task on the tag detail
+// page.
+type TagGroup struct {
+	Status    string // Queued, Pending, Checked or Dropped
+	TaskTitle string
+	Rows      []TagRow
+}
+
+// tagStatuses are the status groups of the tag detail page, in display order.
+var tagStatuses = []string{"Queued", "Pending", "Checked", "Dropped"}
+
+// tagStatusRank is the index in tagStatuses of a row's latest record type.
+func tagStatusRank(t storage.TaskRecordType) int {
+	switch t {
+	case storage.RegisterRecord:
+		return 0
+	case storage.ReviewedRecord:
+		return 2
+	case storage.RevokeRecord:
+		return 3
+	}
+	return 1
 }
 
 // TagFilterOption is one choice in a filter row of the tag detail page.
@@ -292,22 +318,39 @@ func TagDetailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sort.Slice(rows, func(i, j int) bool {
-		if rows[i].StudentName != rows[j].StudentName {
-			return rows[i].StudentName < rows[j].StudentName
+		ri, rj := tagStatusRank(rows[i].Status), tagStatusRank(rows[j].Status)
+		if ri != rj {
+			return ri < rj
 		}
-		return rows[i].TaskTitle < rows[j].TaskTitle
+		if rows[i].TaskTitle != rows[j].TaskTitle {
+			return rows[i].TaskTitle < rows[j].TaskTitle
+		}
+		return rows[i].StudentName < rows[j].StudentName
 	})
+
+	var groups []TagGroup
+	for i, row := range rows {
+		row.N = i + 1
+		status := tagStatuses[tagStatusRank(row.Status)]
+		if n := len(groups); n == 0 || groups[n-1].Status != status || groups[n-1].TaskTitle != row.TaskTitle {
+			groups = append(groups, TagGroup{Status: status, TaskTitle: row.TaskTitle})
+		}
+		g := &groups[len(groups)-1]
+		g.Rows = append(g.Rows, row)
+	}
 
 	renderPage(w, r, "templates/tag_detail.html", struct {
 		SessionUserID string
 		TagName       string
-		Rows          []TagRow
+		Groups        []TagGroup
+		ShownRows     int
 		TotalRows     int
 		Filter        TagFilter
 	}{
 		SessionUserID: user.ID,
 		TagName:       tagName,
-		Rows:          rows,
+		Groups:        groups,
+		ShownRows:     len(rows),
 		TotalRows:     totalRows,
 		Filter:        filter,
 	})

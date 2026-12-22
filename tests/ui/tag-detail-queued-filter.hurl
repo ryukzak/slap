@@ -7,6 +7,8 @@
 #      every row that isn't currently queued.
 #   3. Enumerates every shown row with a leading #N, renumbered to the
 #      currently visible rows (not the full unfiltered set).
+#   4. Groups rows by status, then task: the Queued group comes before
+#      the Checked one.
 #
 # Prerequisites: server running against a fresh DB with default config
 #   (teachers: [{id: "123"}]).
@@ -129,7 +131,8 @@ content: Good \#queuedtag
 HTTP 303
 
 # Step 4: Default view (no filter params) shows both rows, numbered #1 and
-# #2, with a [lesson] link only on Alice's queued row.
+# #2, with a [lesson] link only on Alice's queued row, Alice's Queued group
+# before Bob's Checked group.
 GET {{base_url}}/tags/queuedtag
 Cookie: user_data={{teacher_token}}
 
@@ -141,6 +144,7 @@ body contains "#1"
 body contains "#2"
 body contains "href=\"/lesson/{{lesson_id}}\""
 body contains "href=\"?score=any&amp;status=queued\">[queued]</a>"
+body matches "(?s)tag-group.*>Queued<.*@QueueTagAlice.*tag-group.*>Checked<.*@QueueTagBob"
 
 # Step 5: Picking [queued] hides Bob's row and renumbers to just #1.
 GET {{base_url}}/tags/queuedtag?score=any&status=queued
