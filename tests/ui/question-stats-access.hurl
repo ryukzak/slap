@@ -54,3 +54,4 @@ HTTP 200
 body contains "<span class=\"text-blue-300\">/questions</span>"
 body contains "<span class=\"slap-nav-current text-gray-200\">[questions]</span>"
 body contains "No question catalog"
+body contains "keep off the shared screen"
