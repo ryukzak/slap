@@ -78,9 +78,11 @@ type TaskRecordWithInfo struct {
 	TaskDescription string
 	PreviousRecords []storage.TaskRecord
 	ReviewRecords   []storage.TaskRecord
-	JournalRecords  []storage.TaskRecord
-	JournalSummary  string
-	Notes           []storage.UserNote
+	// Journal is the student's full task journal, oldest first, with runs of
+	// their own submit/register/drop records folded.
+	Journal        []journalEntry
+	JournalSummary string
+	Notes          []storage.UserNote
 	// Tags are this record's active tags allow-listed for lesson-page display
 	// (see config.Task.IsAllowedTag).
 	Tags []storage.Tag
@@ -403,7 +405,7 @@ func buildLessonRecords(lesson *storage.Lesson, showRevoked bool, sortMode SortM
 			TaskDescription: taskDescription,
 			PreviousRecords: reviewedByKey[key],
 			ReviewRecords:   reviewRecords,
-			JournalRecords:  reverseSlice(allForTask),
+			Journal:         oldestFirst(foldJournal(allForTask, nil)),
 			JournalSummary:  strings.Join(summaryParts, " "),
 			Score:           buildTaskSummary(allForTask).Score,
 			Notes:           getNotes(taskRecord.StudentID),
@@ -1018,10 +1020,14 @@ func UnregisterFromLessonHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/user/"+user.ID+"/task/"+taskID, http.StatusSeeOther)
 }
 
-func reverseSlice(s []storage.TaskRecord) []storage.TaskRecord {
-	c := slices.Clone(s)
-	slices.Reverse(c)
-	return c
+// oldestFirst reverses a newest-first journal, and the records folded in each
+// entry, so that an entry's folded records come right before it.
+func oldestFirst(journal []journalEntry) []journalEntry {
+	slices.Reverse(journal)
+	for i := range journal {
+		slices.Reverse(journal[i].Folded)
+	}
+	return journal
 }
 
 // submitAtOrCreated returns the time a record's underlying work was

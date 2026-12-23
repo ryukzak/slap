@@ -294,6 +294,14 @@ run_test tests/ui/task-journal-fold.hurl \
     --variable "student_id=${TIMESTAMP}63" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/lesson-journal-fold.hurl \
+    --variable "student_id=${TIMESTAMP}64" \
+    --variable "teacher_id=$TEACHER_ID"
+
+run_test tests/ui/question-stats-access.hurl \
+    --variable "student_id=${TIMESTAMP}65" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"
