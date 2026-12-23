@@ -1,0 +1,235 @@
+{{define "title"}}Questions - SLAP{{end}}
+{{define "header"}}
+<span class="text-blue-300">/questions</span>
+{{end}}
+{{define "content"}}
+<section class="mb-8 text-xs space-y-3">
+  <div class="text-gray-400">
+    // {{.Total.Asked}} answers from {{.Students}} students ·
+    <span class="text-green-400">✓{{.Total.OK}}</span>
+    <span class="text-yellow-400">~{{.Total.Partial}}</span>
+    <span class="text-red-400">✗{{.Total.Fail}}</span>
+    · {{ len .Own }} own questions
+    {{ if .Unknown }}· {{.Unknown}} answers to questions no longer in the catalog{{ end }}
+  </div>
+  <div class="text-gray-400">
+    Per topic, students: asked any of its questions (each-task topics: per student and task); covered: an OK answer
+    with no fail or partial answer after it; re-check: the latest answer is a fail or partial one.
+  </div>
+  {{ if .Categories }}
+  <div class="overflow-x-auto">
+    <table class="question-stats border-collapse w-full">
+      <thead>
+        <tr class="text-gray-400 align-bottom">
+          <th class="text-left px-2 py-1 border-b border-gray-700 font-normal">
+            ref
+          </th>
+          <th class="text-left px-2 py-1 border-b border-gray-700 font-normal">
+            question
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+            asked
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal text-green-400">
+            ✓
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal text-yellow-400">
+            ~
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal text-red-400">
+            ✗
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+            ok
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+            students
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+            covered
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+            re-check
+          </th>
+          <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+            last
+          </th>
+        </tr>
+      </thead>
+      {{ range .Categories }}
+      <tbody>
+        <tr>
+          <td class="px-2 pt-4 pb-1 text-gray-400" colspan="11">
+            // {{.Name}} @ {{.Tasks}} · ask: {{.Ask}}
+          </td>
+        </tr>
+        {{ range .Topics }}
+        <tr class="question-stats-topic border-t border-gray-700 bg-gray-800 {{ if not .Active }}text-gray-500{{ end }}">
+          <td class="px-2 py-1 whitespace-nowrap text-gray-400">
+            {{.Topic.ID}}
+          </td>
+          <td class="px-2 py-1">
+            {{.Topic.Title}}
+            {{ if not .Active }}<span class="text-gray-500">(skip)</span>{{ end }}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.Asked}}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.OK}}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.Partial}}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.Fail}}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.OKPercent}}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.Students}}
+          </td>
+          <td class="text-right px-2 py-1 text-green-400">
+            {{ if .Covered }}{{.Covered}}{{ end }}
+          </td>
+          <td class="text-right px-2 py-1 text-red-400">
+            {{ if .Recheck }}{{.Recheck}}{{ end }}
+          </td>
+          <td class="px-2 py-1">
+          </td>
+        </tr>
+        {{ range .Questions }}
+        <tr class="align-top border-t border-gray-800 {{ if or .Skip (not .Asked) }}text-gray-500{{ end }}">
+          <td class="px-2 py-1 whitespace-nowrap text-gray-500">
+            {{.Ref}}
+          </td>
+          <td class="px-2 py-1 min-w-[18rem]">
+            {{.Text}}
+            {{ if .Skip }}<span class="text-gray-500">(skip)</span>{{ end }}
+          </td>
+          <td class="text-right px-2 py-1">
+          {{ if .Asked }}{{.Asked}}{{ else }}–{{ end }}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{ if .Asked }}{{.OK}}{{ end }}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{ if .Asked }}{{.Partial}}{{ end }}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{ if .Asked }}{{.Fail}}{{ end }}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{.OKPercent}}
+          </td>
+          <td class="text-right px-2 py-1">
+            {{ if .Asked }}{{.Students}}{{ end }}
+          </td>
+          <td class="px-2 py-1">
+          </td>
+          <td class="px-2 py-1">
+          </td>
+          <td class="text-right px-2 py-1 whitespace-nowrap">
+            {{.Last}}
+          </td>
+        </tr>
+        {{ end }}
+        {{ end }}
+      </tbody>
+      {{ end }}
+    </table>
+  </div>
+{{ else }}
+  <p class="text-gray-400">
+    No question catalog: set <code>catalog_file</code> in the config.
+  </p>
+  {{ end }}
+  {{ if .Teachers }}
+  <div class="pt-4 text-gray-400">
+    // teachers
+  </div>
+  <table class="question-stats-teachers border-collapse">
+    <tr class="text-gray-400">
+      <th class="text-left px-2 py-1 border-b border-gray-700 font-normal">
+        teacher
+      </th>
+      <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+        asked
+      </th>
+      <th class="text-right px-2 py-1 border-b border-gray-700 font-normal text-green-400">
+        ✓
+      </th>
+      <th class="text-right px-2 py-1 border-b border-gray-700 font-normal text-yellow-400">
+        ~
+      </th>
+      <th class="text-right px-2 py-1 border-b border-gray-700 font-normal text-red-400">
+        ✗
+      </th>
+      <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+        ok
+      </th>
+      <th class="text-right px-2 py-1 border-b border-gray-700 font-normal">
+        students
+      </th>
+    </tr>
+    {{ range .Teachers }}
+    <tr class="border-t border-gray-800">
+      <td class="px-2 py-1 whitespace-nowrap">
+        @{{.Name}}
+      </td>
+      <td class="text-right px-2 py-1">
+        {{.Asked}}
+      </td>
+      <td class="text-right px-2 py-1">
+        {{.OK}}
+      </td>
+      <td class="text-right px-2 py-1">
+        {{.Partial}}
+      </td>
+      <td class="text-right px-2 py-1">
+        {{.Fail}}
+      </td>
+      <td class="text-right px-2 py-1">
+        {{.OKPercent}}
+      </td>
+      <td class="text-right px-2 py-1">
+        {{.Students}}
+      </td>
+    </tr>
+    {{ end }}
+  </table>
+  {{ end }}
+  {{ if .Own }}
+  <div class="pt-4 text-gray-400">
+    // own questions — not in the catalog, newest first
+  </div>
+  <table class="question-stats-own border-collapse">
+    {{ range .Own }}
+    <tr class="align-top border-t border-gray-800">
+      <td class="px-2 py-1 whitespace-nowrap text-gray-400">
+        {{.Date}}
+      </td>
+      <td class="px-2 py-1 whitespace-nowrap">
+        @{{.Teacher}}
+      </td>
+      <td class="px-2 py-1 whitespace-nowrap">
+        <a class="text-blue-400 hover:text-blue-300"
+           href="/user/{{.StudentID}}"
+           target="_blank">@{{.Student}}</a>
+      </td>
+      <td class="px-2 py-1 whitespace-nowrap text-gray-400">
+        {{.Task}}
+      </td>
+    <td class="px-2 py-1 whitespace-nowrap {{ if eq .Result "ok" }}text-green-400{{ else if eq .Result "partial" }}text-yellow-400{{ else }}text-red-400{{ end }}">
+    {{ if eq .Result "ok" }}✓{{ else if eq .Result "partial" }}~{{ else }}✗{{ end }}
+    </td>
+    <td class="px-2 py-1">
+      {{.Text}}
+    </td>
+  </tr>
+  {{ end }}
+</table>
+{{ end }}
+</section>
+{{end}}

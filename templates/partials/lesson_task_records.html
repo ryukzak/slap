@@ -61,34 +61,33 @@
       </button>
     </div>
     {{ end }}
-    {{ if and $.SessionIsTeacher $record.JournalRecords }}
+    {{ if and $.SessionIsTeacher $record.Journal }}
     <details class="mb-2 border border-gray-700 rounded">
       <summary class="cursor-pointer list-none px-3 py-1 text-xs text-gray-500 hover:bg-gray-800 rounded">
         // full journal {{$record.JournalSummary}}
       </summary>
       <ul class="px-3 pb-2 space-y-1">
-        {{ $total := len $record.JournalRecords }}
-        {{ range $i, $jr := $record.JournalRecords }}
+        {{ range $record.Journal }}
+        {{ if .Folded }}
+        <li class="pt-1">
+          <details class="group journal-fold">
+            <summary class="text-xs text-gray-500 cursor-pointer list-none">
+              <span class="group-open:hidden">[+]</span>
+              <span class="hidden group-open:inline">[-]</span>
+              <span>{{ len .Folded }} earlier {{ if eq (len .Folded) 1 }}record{{ else }}records{{ end }} ({{.FoldedSummary}})</span>
+            </summary>
+            <ul class="space-y-1 mt-1 pl-3 border-l border-gray-800">
+              {{ range .Folded }}
+              <li class="py-1">
+                {{ template "journal_record" . }}
+              </li>
+              {{ end }}
+            </ul>
+          </details>
+        </li>
+        {{ end }}
         <li class="border-b border-gray-800 py-1">
-          <div class="text-xs flex items-center justify-between mb-1">
-            <div class="flex items-center space-x-2">
-              <span class="text-gray-600">#{{ add $i 1 }}</span>
-              <span class="{{ if ne $jr.AuthorID $jr.StudentID }}journal-author-teacher{{ else }}journal-author-student{{ end }}">@{{$jr.AuthorName}}</span>
-              <span class="text-gray-500">{{ formatDateTime $jr.CreatedAt }}</span>
-            </div>
-            {{ if eq $jr.Type "submit" }}
-            <span class="text-blue-400">Pending</span>
-            {{ else if eq $jr.Type "register" }}
-            <span class="text-yellow-400">Queued</span>
-            {{ else if eq $jr.Type "revoke" }}
-            <span class="text-red-400">Dropped</span>
-            {{ else if eq $jr.Type "reviewed" }}
-            <span class="text-green-400">Checked</span>
-            {{ end }}
-          </div>
-          <div class="markdown text-sm">
-            {{ markdown $jr.Content }}
-          </div>
+          {{ template "journal_record" . }}
         </li>
         {{ end }}
       </ul>

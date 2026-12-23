@@ -1,7 +1,7 @@
 # Header Nav Test
 # Every signed-in page carries the same nav, by role, with the current page
 # shown as plain text instead of a link:
-#   teachers: [dashboard] [students] [teachers] [teachers' room] [tags] [settings] [logout]
+#   teachers: [dashboard] [students] [teachers] [questions] [teachers' room] [tags] [settings] [logout]
 #   students: [dashboard] [tags] [settings] [logout]
 # Page actions ([delete], [reset password], [back]) come before it. In the
 # prompt, `~` links to the user's dashboard and `/@name` to that profile
@@ -53,11 +53,12 @@ HTTP 200
 body contains "href=\"/user/{{teacher_id}}\">[dashboard]</a>"
 body contains "<span class=\"slap-nav-current text-gray-200\">[students]</span>"
 body contains "href=\"/teachers\">[teachers]</a>"
+body contains "href=\"/questions\">[questions]</a>"
 body contains "[teachers' room]"
 body contains "href=\"/tags\">[tags]</a>"
 body contains "href=\"/user/{{teacher_id}}/settings\">[settings]</a>"
 body contains "href=\"/logout\">[logout]</a>"
-body matches "(?s)\\[dashboard\\].*\\[students\\].*\\[teachers\\].*\\[teachers' room\\].*\\[tags\\].*\\[settings\\].*\\[logout\\]"
+body matches "(?s)\\[dashboard\\].*\\[students\\].*\\[teachers\\].*\\[questions\\].*\\[teachers' room\\].*\\[tags\\].*\\[settings\\].*\\[logout\\]"
 
 # Step 3: Teacher on their lesson: the same nav after the [delete] action,
 # and `~` links home
@@ -103,6 +104,7 @@ body contains "href=\"/user/{{student_id}}/settings\">[settings]</a>"
 body contains "href=\"/logout\">[logout]</a>"
 body not contains "[students]"
 body not contains "[teachers]"
+body not contains "[questions]"
 body not contains "[teachers' room]"
 
 # The student's own dashboard: `~` links home
