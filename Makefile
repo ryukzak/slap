@@ -212,6 +212,9 @@ test-hurl:
 	hurl --test $(HURL_VARS) \
 		--variable student_id=$$(date +%s)65 \
 		tests/ui/question-stats-access.hurl
+	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)66 \
+		tests/ui/submissions-page.hurl
 
 # Build, start server with a temp DB, run Hurl tests, stop server.
 # Usage: make test-hurl-ci [TEST_PORT=18080] [TEACHER_ID=123]

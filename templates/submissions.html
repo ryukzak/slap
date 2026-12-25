@@ -1,0 +1,76 @@
+{{define "title"}}Submissions - SLAP{{end}}
+{{define "header"}}
+{{ if .Task }}
+<a class="text-blue-300 hover:text-white" href="/submissions">/submissions</a>
+<span class="text-blue-300">/task:&nbsp;{{.Task.Title}}</span>
+{{ else }}
+<span class="text-blue-300">/submissions</span>
+{{ end }}
+{{end}}
+{{define "content"}}
+<section class="mb-8">
+  <div class="text-xs text-gray-500 mb-2">
+    // scored submissions: what each student submitted for the latest scored check
+  </div>
+  <div class="submissions-tasks text-xs mb-1">
+    <span class="text-gray-500 inline-block w-16">task:</span>
+    {{ range .Tasks }}
+    {{ if .Active }}
+    <span class="text-gray-200 px-1">[{{.Label}}]</span>
+  {{ else }}
+    <a class="text-blue-400 hover:text-blue-300 px-1" href="{{.Href}}">[{{.Label}}]</a>
+    {{ end }}
+    {{ end }}
+  </div>
+  {{ if .Task }}
+  {{ if .Total }}
+  <div class="submissions-variants text-xs mb-3">
+    <span class="text-gray-500 inline-block w-16">variant:</span>
+    {{ range .Variants }}
+    {{ if .Active }}
+    <span class="text-gray-200 px-1">[{{.Label}}]</span>
+  {{ else }}
+    <a class="text-blue-400 hover:text-blue-300 px-1" href="{{.Href}}">[{{.Label}}]</a>
+    {{ end }}
+    {{ end }}
+  </div>
+  {{ range .Groups }}
+  <div class="submissions-group text-xs mt-4 mb-1 flex items-center space-x-2">
+    <span class="text-gray-400">{{ if .Variant }}variant {{.Variant}}{{ else }}no variant{{ end }}</span>
+    <span class="text-gray-600">({{ len .Rows }})</span>
+  </div>
+  <ul class="space-y-1">
+    {{ range .Rows }}
+    <li class="submission border border-gray-800 rounded p-3 mb-1">
+      <div class="text-xs flex items-center justify-between mb-2">
+        <div class="flex items-center space-x-2 min-w-0">
+          <span class="text-gray-600 flex-shrink-0">#{{.N}}</span>
+          <a class="text-blue-400 hover:text-blue-300 truncate"
+             href="/user/{{.StudentID}}">@{{.StudentName}}</a>
+          <span class="text-gray-500 flex-shrink-0">{{ formatDateTime .SubmitAt }}</span>
+        </div>
+        <div class="flex items-center space-x-2 flex-shrink-0">
+          <span class="submission-score text-green-300">{{.Score}}</span>
+          <a class="text-blue-400 hover:text-blue-300"
+             href="/user/{{.StudentID}}/task/{{$.Task.ID}}">[task]</a>
+        </div>
+      </div>
+      <div class="markdown text-sm">
+        {{ markdown .Content }}
+      </div>
+    </li>
+    {{ end }}
+  </ul>
+{{ else }}
+  <p class="text-xs text-gray-400">
+    No scored submissions for this variant.
+  </p>
+  {{ end }}
+{{ else }}
+  <p class="text-xs text-gray-400">
+    No scored submissions for this task yet.
+  </p>
+  {{ end }}
+  {{ end }}
+</section>
+{{end}}

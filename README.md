@@ -7,7 +7,7 @@
 Student Lesson & Attempts Platform: a lightweight queue and task tracker for university courses with several teachers.
 
 - **Students** submit task solutions, register for lessons, and defend their work in a queue.
-- **Teachers** schedule lessons, review the queue one by one, leave feedback and scores, and track progress on `/users` (activity timeline, course heatmap, per-task stats, students table, CSV export) and `/teachers` (per-teacher stats, score log).
+- **Teachers** schedule lessons, review the queue one by one, leave feedback and scores, and track progress on `/users` (activity timeline, course heatmap, per-task stats, students table, CSV export), `/teachers` (per-teacher stats, score log) and `/submissions` (scored work per task and variant, to spot copies).
 
 Embedded BoltDB (no external database), JWT auth, Markdown everywhere, self-hosted static assets.
 
