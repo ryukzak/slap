@@ -74,7 +74,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 ## Scored submissions (`/submissions`)
 
 - Teacher only, `[submissions]` in the nav. Helps spot copied work: pick a task, then a variant, and read what each scored student submitted, one under another.
-- `task:` row lists every task; `variant:` row (variants from `variants_file`): `[all]` (default, grouped by variant), each variant, `[no variant]`. Next to each choice, `scored/students`, e.g. `[2] 3/13`: 3 of the 13 students with variant 2 are scored, so a variant where checking lags behind stands out.
+- Choices are aligned grids, filled column by column: `task:` lists every task by id; `variant:` (variants from `variants_file`) lists `all` (default, grouped by variant), each variant, `no variant`. Each choice has `scored/students` right-aligned, e.g. `acc32-harv[-dcache] 3/13`: 3 of the 13 students with that variant are scored, so a variant where checking lags behind stands out.
 - Each entry: student, submission time, score, `[task]`, and the full submission text (Markdown). Oldest submission first within a variant.
 - The submission shown is the one the latest scored teacher review answered — not a later resubmission or an unscored remark.
 
@@ -104,6 +104,6 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - All multiline fields support Markdown.
 - A failed action says why: in-page actions (`[register]`, `[submit review]`, `[delete]`) show the reason in a toast and keep what was typed; form submissions show it on an error page with the usual header and `[back]`.
 - Every page header shows the instance `name` (default `slap`).
-- Every signed-in page has the same header nav: `[dashboard]`, `[tags]`, `[settings]`, `[logout]`, plus `[students]`, `[teachers]`, `[questions]`, `[submissions]`, `[teachers' room]` for teachers. The current page shows as plain text; page actions (`[delete]`, `[reset password]`, `[back]`) come first. In the prompt, `~` links to the dashboard and `/@name` to that profile (when the viewer may open it).
+- Every signed-in page has the same header nav: `[dashboard]`, `[tags]`, `[settings]`, `[logout]`, plus `[students]`, `[teachers]`, `[questions]`, `[submissions]`, `[teachers' room]` for teachers. The current page shows as plain text; page actions (`[delete]`, `[reset password]`, `[back]`) come first. In the prompt, `user@slap-name` and `~` link to the dashboard, `/@name` to that profile (when the viewer may open it).
 - Status colors are the same on every page: Pending blue, Queued yellow, Checked green, Dropped red, Checked outside teal.
 - `/tags` pages are open to any signed-in user.
