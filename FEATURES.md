@@ -74,7 +74,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 ## Scored submissions (`/submissions`)
 
 - Teacher only, `[submissions]` in the nav. Helps spot copied work: pick a task, then a variant, and read what each scored student submitted, one under another.
-- `task:` row lists every task with its number of scored submissions. `variant:` row (variants from `variants_file`): `[all]` (default, grouped by variant), each variant, `[no variant]`, with counts.
+- `task:` row lists every task; `variant:` row (variants from `variants_file`): `[all]` (default, grouped by variant), each variant, `[no variant]`. Next to each choice, `scored/students`, e.g. `[2] 3/13`: 3 of the 13 students with variant 2 are scored, so a variant where checking lags behind stands out.
 - Each entry: student, submission time, score, `[task]`, and the full submission text (Markdown). Oldest submission first within a variant.
 - The submission shown is the one the latest scored teacher review answered — not a later resubmission or an unscored remark.
 
