@@ -49,12 +49,12 @@ func TestBuildSubmissions(t *testing.T) {
 	cfg := &config.Config{
 		Tasks: []config.Task{{ID: "a", Title: "Lab A"}, {ID: "b", Title: "Lab B"}},
 		Variants: config.Variants{
-			"s1": {"a": "10"}, "s2": {"a": "2"}, "s3": {"a": "10"},
+			"s1": {"a": "10"}, "s2": {"a": "2"}, "s3": {"a": "10"}, "s6": {"a": "3"},
 		},
 	}
 	users := []*storage.UserData{
 		{ID: "s1", Username: "Ann"}, {ID: "s2", Username: "Bob"}, {ID: "s3", Username: "Cid"},
-		{ID: "s4", Username: "Dan"}, {ID: "s5", Username: "Eve"},
+		{ID: "s4", Username: "Dan"}, {ID: "s5", Username: "Eve"}, {ID: "s6", Username: "Fay"}, // Fay never submitted
 	}
 	records := map[storage.UserID]map[storage.TaskID][]storage.TaskRecord{
 		"s1": {"a": scored("s1", "ann work", "5", 2)},
@@ -65,7 +65,7 @@ func TestBuildSubmissions(t *testing.T) {
 	}
 
 	v := buildSubmissions(cfg, users, records, "", "")
-	if v.Task != nil || len(v.Tasks) != 2 || v.Tasks[0].Label != "Lab A (4)" || v.Tasks[1].Label != "Lab B (0)" {
+	if v.Task != nil || len(v.Tasks) != 2 || v.Tasks[0].Label != "Lab A" || v.Tasks[0].Count != "4/6" || v.Tasks[1].Count != "0/6" {
 		t.Fatalf("no task chosen: task=%v tasks=%+v", v.Task, v.Tasks)
 	}
 
@@ -75,12 +75,13 @@ func TestBuildSubmissions(t *testing.T) {
 	}
 	var labels []string
 	for _, o := range v.Variants {
-		labels = append(labels, o.Label)
+		labels = append(labels, o.Label+" "+o.Count)
 	}
-	if got := labels; len(got) != 4 || got[0] != "all (4)" || got[1] != "2 (1)" || got[2] != "10 (2)" || got[3] != "no variant (1)" {
+	// variant 3 has a student but nothing scored: listed, no group.
+	if got := labels; len(got) != 5 || got[0] != "all 4/6" || got[1] != "2 1/1" || got[2] != "3 0/1" || got[3] != "10 2/2" || got[4] != "no variant 1/2" {
 		t.Errorf("variant options = %v", got)
 	}
-	if len(v.Groups) != 3 || v.Groups[0].Variant != "2" || v.Groups[2].Variant != "" {
+	if len(v.Groups) != 3 || v.Groups[0].Variant != "2" || v.Groups[2].Variant != "" || v.Groups[2].Assigned != 2 {
 		t.Fatalf("groups = %+v", v.Groups)
 	}
 

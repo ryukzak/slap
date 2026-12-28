@@ -10,16 +10,19 @@
 {{define "content"}}
 <section class="mb-8">
   <div class="text-xs text-gray-500 mb-2">
-    // scored submissions: what each student submitted for the latest scored check
+    // scored submissions: what each student submitted for the latest scored check · n/m = scored / students
   </div>
   <div class="submissions-tasks text-xs mb-1">
     <span class="text-gray-500 inline-block w-16">task:</span>
     {{ range .Tasks }}
-    {{ if .Active }}
-    <span class="text-gray-200 px-1">[{{.Label}}]</span>
-  {{ else }}
-    <a class="text-blue-400 hover:text-blue-300 px-1" href="{{.Href}}">[{{.Label}}]</a>
-    {{ end }}
+    <span class="whitespace-nowrap pr-2">
+      {{ if .Active }}
+      <span class="text-gray-200 px-1">[{{.Label}}]</span>
+    {{ else }}
+      <a class="text-blue-400 hover:text-blue-300 px-1" href="{{.Href}}">[{{.Label}}]</a>
+      {{ end }}
+      <span class="submissions-count text-gray-500">{{.Count}}</span>
+    </span>
     {{ end }}
   </div>
   {{ if .Task }}
@@ -27,17 +30,20 @@
   <div class="submissions-variants text-xs mb-3">
     <span class="text-gray-500 inline-block w-16">variant:</span>
     {{ range .Variants }}
-    {{ if .Active }}
-    <span class="text-gray-200 px-1">[{{.Label}}]</span>
-  {{ else }}
-    <a class="text-blue-400 hover:text-blue-300 px-1" href="{{.Href}}">[{{.Label}}]</a>
-    {{ end }}
+    <span class="whitespace-nowrap pr-2">
+      {{ if .Active }}
+      <span class="text-gray-200 px-1">[{{.Label}}]</span>
+    {{ else }}
+      <a class="text-blue-400 hover:text-blue-300 px-1" href="{{.Href}}">[{{.Label}}]</a>
+      {{ end }}
+      <span class="submissions-count text-gray-500">{{.Count}}</span>
+    </span>
     {{ end }}
   </div>
   {{ range .Groups }}
   <div class="submissions-group text-xs mt-4 mb-1 flex items-center space-x-2">
     <span class="text-gray-400">{{ if .Variant }}variant {{.Variant}}{{ else }}no variant{{ end }}</span>
-    <span class="text-gray-600">({{ len .Rows }})</span>
+    <span class="text-gray-500">{{ len .Rows }}/{{.Assigned}}</span>
   </div>
   <ul class="space-y-1">
     {{ range .Rows }}
