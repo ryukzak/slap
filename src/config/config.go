@@ -134,7 +134,8 @@ type Condition struct {
 	CheckedAfterTask []storage.TaskID `yaml:"checked_after_task,omitempty"`
 	// GraceHours moves the checked_after / checked_before deadlines this many
 	// hours later, so work done shortly after a deadline still counts as on
-	// time.
+	// time. In a checked_after_task rule, the rule's tasks may get their last
+	// score up to this many hours after a reference task's first score.
 	GraceHours int `yaml:"grace_hours,omitempty"`
 }
 
@@ -366,9 +367,6 @@ func LoadConfig(filePath string) (*Config, error) {
 
 		if rule.Condition.GraceHours < 0 {
 			return nil, fmt.Errorf("score rule %s: grace_hours cannot be negative", rule.Name)
-		}
-		if hasAfterTask && rule.Condition.GraceHours > 0 {
-			return nil, fmt.Errorf("score rule %s: grace_hours needs a checked_after or checked_before deadline", rule.Name)
 		}
 
 		// No conditions

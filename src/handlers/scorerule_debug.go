@@ -56,12 +56,12 @@ func ScoreRulesDebugHandler(w http.ResponseWriter, r *http.Request) {
 	// Same checked-time source as the profile page (src/handlers/user.go). The
 	// state label (and read) is cached so each task is loaded only once.
 	stateCache := map[storage.TaskID]string{}
-	getCheckedTime := func(taskID storage.TaskID) (*time.Time, error) {
+	getCheckedTime := func(taskID storage.TaskID, last bool) (*time.Time, error) {
 		records, err := DB.ListTaskRecords(profileUserID, taskID)
 		if err != nil {
 			return nil, err
 		}
-		at, state := checkedInfo(records, AppConfig.GetTask(taskID))
+		at, state := checkedInfo(records, AppConfig.GetTask(taskID), last)
 		stateCache[taskID] = state
 		return at, nil
 	}
@@ -127,7 +127,8 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 	fmt.Fprintf(&b, "score-rule debug for @%s (id %s)\n", resp.Username, resp.UserID)
 	fmt.Fprintf(&b, "now: %s  (timezone: %s)\n", fmtDebugTime(&resp.Now), resp.Timezone)
 	fmt.Fprintf(&b, "checked time = student's submission time of the work that got the task's\n")
-	fmt.Fprintf(&b, "               first score (latest score with checked_at_last_score);\n")
+	fmt.Fprintf(&b, "               first score (latest score with checked_at_last_score, and\n")
+	fmt.Fprintf(&b, "               for a checked_after_task rule's own tasks);\n")
 	fmt.Fprintf(&b, "               reviews without a score don't count\n")
 	b.WriteString(strings.Repeat("=", 72) + "\n\n")
 
@@ -139,7 +140,7 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 		}
 		b.WriteString("\n")
 		if rule.GraceHours > 0 {
-			fmt.Fprintf(&b, "  grace_hours:    %d (included in the deadlines below)\n", rule.GraceHours)
+			fmt.Fprintf(&b, "  grace_hours:    %d (already added to the times expected below)\n", rule.GraceHours)
 		}
 		if rule.CheckedAfter != nil {
 			fmt.Fprintf(&b, "  checked_after:  %s\n", fmtDebugTime(rule.CheckedAfter))
@@ -199,7 +200,7 @@ func expectedDesc(rule EvaluationDebug, tc TaskCheckDebug) string {
 		return "between " + fmtDebugTime(rule.CheckedAfter) + " and " + fmtDebugTime(rule.CheckedBefore)
 	case "after_task":
 		if first := earliestChecked(rule.AfterTasks); first != nil {
-			return "before " + fmtDebugTime(first)
+			return "before " + fmtDebugTime(withGrace(first, time.Duration(rule.GraceHours)*time.Hour))
 		}
 		return "any time (no checked_after_task checked)"
 	default:

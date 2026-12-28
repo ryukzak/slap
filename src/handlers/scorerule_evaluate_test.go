@@ -25,6 +25,7 @@ func TestEvaluateForStudent(t *testing.T) {
 		rule       config.ScoreRule
 		now        time.Time
 		checked    map[storage.TaskID]*time.Time
+		lastScore  map[storage.TaskID]*time.Time // latest score, when it differs from checked
 		wantApply  bool
 		wantActive bool
 		wantStatus string
@@ -245,6 +246,41 @@ func TestEvaluateForStudent(t *testing.T) {
 			wantStatus: "applied",
 		},
 		{
+			// The own task is first scored before the reference, but rescored
+			// after the reference's first score: not finished in time.
+			name: "after_task: own task rescored after a reference -> applied",
+			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}}},
+			now:        nowAfter,
+			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
+			lastScore:  map[storage.TaskID]*time.Time{"s": tp(afterD), "v": tp(nowAfter)},
+			wantApply:  true,
+			wantActive: false,
+			wantStatus: "applied",
+		},
+		{
+			name: "after_task: own last score within grace of a reference -> not applied",
+			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, GraceHours: 12}},
+			now:        nowAfter,
+			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
+			lastScore:  map[storage.TaskID]*time.Time{"s": tp(d.Add(11 * time.Hour))},
+			wantApply:  false,
+			wantActive: false,
+			wantStatus: "not_applied",
+		},
+		{
+			name: "after_task: own last score past grace of a reference -> applied",
+			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, GraceHours: 12}},
+			now:        nowAfter,
+			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
+			lastScore:  map[storage.TaskID]*time.Time{"s": tp(d.Add(13 * time.Hour))},
+			wantApply:  true,
+			wantActive: false,
+			wantStatus: "applied",
+		},
+		{
 			name: "after_task: nothing checked yet -> active",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
 				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v", "w"}}},
@@ -269,7 +305,12 @@ func TestEvaluateForStudent(t *testing.T) {
 	evaluator := NewEvaluator(&config.Config{})
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			get := func(id storage.TaskID) (*time.Time, error) { return tt.checked[id], nil }
+			get := func(id storage.TaskID, last bool) (*time.Time, error) {
+				if t, ok := tt.lastScore[id]; ok && last {
+					return t, nil
+				}
+				return tt.checked[id], nil
+			}
 			ev, err := evaluator.EvaluateForStudent(tt.rule, tt.now, get)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)

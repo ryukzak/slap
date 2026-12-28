@@ -40,6 +40,7 @@ func TestCheckedInfo(t *testing.T) {
 		name      string
 		records   []storage.TaskRecord // newest-first
 		task      *config.Task
+		last      bool
 		wantAt    *time.Time
 		wantState string
 	}{
@@ -117,6 +118,19 @@ func TestCheckedInfo(t *testing.T) {
 			wantState: "last score",
 		},
 		{
+			// A checked_after_task rule asks for its own tasks' latest score.
+			name: "last asks for the latest scored review",
+			records: []storage.TaskRecord{
+				recAt(storage.ReviewedRecord, "teacher", "s", "10", t3, t2),
+				rec(storage.SubmitRecord, "s", "s", "better work", t2),
+				recAt(storage.ReviewedRecord, "teacher", "s", "8", t1, t0),
+				rec(storage.SubmitRecord, "s", "s", "work", t0),
+			},
+			last:      true,
+			wantAt:    &t2,
+			wantState: "last score",
+		},
+		{
 			// A drop copies the student's text into a record the teacher
 			// authors; it is not a check, whatever the text starts with.
 			name: "teacher drop is not a check",
@@ -139,7 +153,7 @@ func TestCheckedInfo(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			at, state := checkedInfo(tt.records, tt.task)
+			at, state := checkedInfo(tt.records, tt.task, tt.last)
 			if tt.wantAt == nil {
 				if at != nil {
 					t.Errorf("checked time = %v, want nil", at)

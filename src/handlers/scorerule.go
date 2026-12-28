@@ -32,12 +32,12 @@ func taskStatusLabel(s storage.TaskRecordType) string {
 // request) does not count. The time is the student's submission time
 // (SubmitAt) of the scored work, not the review time (CreatedAt), so a late
 // review of on-time work still counts as on time. The first scored review
-// dates the task, unless the task sets checked_at_last_score.
-func checkedInfo(records []storage.TaskRecord, task *config.Task) (*time.Time, string) {
+// dates the task, unless last is set or the task sets checked_at_last_score.
+func checkedInfo(records []storage.TaskRecord, task *config.Task, last bool) (*time.Time, string) {
 	if len(records) == 0 {
 		return nil, "not submitted"
 	}
-	lastScore := task != nil && task.CheckedAtLastScore
+	lastScore := last || (task != nil && task.CheckedAtLastScore)
 
 	var at *time.Time
 	for i := range records { // newest-first
@@ -151,7 +151,10 @@ func markPasses(tasks []TaskCheckDebug, pred func(*time.Time) bool) int {
 // checked_after and checked_before but no min is handled by the "before" branch,
 // so the "interval" branch is only reachable in theory. The debug trace reports
 // whichever branch actually ran, so it stays faithful to real behaviour.
-func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, getCheckedTime func(taskID storage.TaskID) (*time.Time, error)) (Evaluation, error) {
+//
+// getCheckedTime returns a task's checked time; last asks for its latest score
+// instead of its first.
+func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, getCheckedTime func(taskID storage.TaskID, last bool) (*time.Time, error)) (Evaluation, error) {
 	eval := Evaluation{
 		Rule:    rule,
 		Applies: false,
@@ -169,10 +172,13 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 		Effect:        rule.Effect,
 	}
 
-	// Collect checked times in rule order so the debug trace is stable.
+	// Collect checked times in rule order so the debug trace is stable. In a
+	// checked_after_task rule the rule's own tasks must be finished (last
+	// score) before any reference task gets its first score.
+	ownLast := len(c.CheckedAfterTask) > 0
 	tasks := make([]TaskCheckDebug, 0, len(rule.TaskIDs))
 	for _, taskID := range rule.TaskIDs {
-		t, err := getCheckedTime(taskID)
+		t, err := getCheckedTime(taskID, ownLast)
 		if err != nil {
 			return Evaluation{}, fmt.Errorf("failed to get checked time for task %s: %w", taskID, err)
 		}
@@ -180,17 +186,18 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 	}
 
 	switch {
-	// Penalty if a task is checked after any reference task, or unchecked once one is.
+	// Penalty if a task is checked after any reference task (plus grace), or
+	// unchecked once one is.
 	case len(c.CheckedAfterTask) > 0:
 		dbg.ConditionKind = "after_task"
 		for _, taskID := range c.CheckedAfterTask {
-			t, err := getCheckedTime(taskID)
+			t, err := getCheckedTime(taskID, false)
 			if err != nil {
 				return Evaluation{}, fmt.Errorf("failed to get checked time for task %s: %w", taskID, err)
 			}
 			dbg.AfterTasks = append(dbg.AfterTasks, TaskCheckDebug{TaskID: taskID, CheckedAt: t})
 		}
-		first := earliestChecked(dbg.AfterTasks)
+		first := withGrace(earliestChecked(dbg.AfterTasks), grace)
 		inOrder := markPasses(tasks, func(t *time.Time) bool { return first == nil || checkedBefore(t, *first) })
 		eval.Applies = inOrder < len(tasks)
 		eval.IsActive = !eval.Applies && slices.ContainsFunc(tasks, func(tc TaskCheckDebug) bool { return tc.CheckedAt == nil })

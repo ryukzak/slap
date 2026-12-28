@@ -269,6 +269,14 @@ tasks:
       checked_after_task: ["vliw", "wasm"]`,
 		},
 		{
+			name: "valid with grace_hours",
+			rule: `
+    task_ids: ["scheme"]
+    condition:
+      checked_after_task: ["vliw", "wasm"]
+      grace_hours: 12`,
+		},
+		{
 			name: "combined with a date",
 			rule: `
     task_ids: ["scheme"]
@@ -357,9 +365,6 @@ func TestLoadConfig_ScoreRuleGraceHoursRejected(t *testing.T) {
 		{"negative", `
       checked_after: "2026-05-01T23:59:00+03:00"
       grace_hours: -1`, "grace_hours cannot be negative"},
-		{"with checked_after_task", `
-      checked_after_task: ["lab4"]
-      grace_hours: 2`, "grace_hours needs a checked_after or checked_before deadline"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

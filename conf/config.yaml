@@ -225,7 +225,8 @@ score_rules:
   # A task counts as checked once a teacher review gives it a score. A rule
   # waits (active) while the student has no score on any of its tasks, unless
   # it sets `penalize_unscored: true`. `grace_hours` under `condition` moves
-  # its checked_after / checked_before deadlines that many hours later.
+  # its checked_after / checked_before deadlines that many hours later (for
+  # checked_after_task: how late the rule's task may still be finished).
 
   # Tiered deadline — use non-overlapping ranges.
   - name: "Lab 1 soft deadline"
@@ -272,7 +273,8 @@ score_rules:
     effect: -2
     penalize_unscored: true # also students with no scored task
 
-  # Task checked after any listed task → penalty.
+  # Task checked after any listed task → penalty: the task's last score is
+  # compared with the listed tasks' first score.
   - name: "Lab 2 before Labs 3-4"
     task_ids: ["task2"]
     condition:
