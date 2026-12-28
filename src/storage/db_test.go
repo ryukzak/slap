@@ -3,6 +3,7 @@ package storage
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -238,5 +239,70 @@ func TestUpdateTopicCheckResult(t *testing.T) {
 	}
 	if c := u.Checks[0]; c.Result != CheckOK || c.ChangedBy != "T" || c.ChangedAt == nil || len(u.Checks) != 1 {
 		t.Errorf("check after change = %+v", c)
+	}
+}
+
+func TestDeleteTopicCheck(t *testing.T) {
+	db, _ := setupTestDB(t)
+	if err := db.SaveUser(&UserData{ID: "s1", Username: "s"}); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	for i, ref := range []string{"a.1", "a.2", "a.3"} {
+		if err := db.AddTopicCheck("s1", TopicCheck{Question: ref, Result: CheckOK, CreatedAt: at.Add(time.Duration(i) * time.Minute)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.DeleteTopicCheck("s1", 1, at); err == nil {
+		t.Error("stale created_at accepted")
+	}
+	if _, err := db.DeleteTopicCheck("s1", 3, at); err == nil {
+		t.Error("out-of-range index accepted")
+	}
+	deleted, err := db.DeleteTopicCheck("s1", 1, at.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deleted.Question != "a.2" {
+		t.Errorf("deleted = %+v, want a.2", deleted)
+	}
+	u, err := db.GetUser("s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(u.Checks) != 2 || u.Checks[0].Question != "a.1" || u.Checks[1].Question != "a.3" {
+		t.Errorf("checks after delete = %+v", u.Checks)
+	}
+}
+
+func TestSetFavoriteQuestion(t *testing.T) {
+	db, _ := setupTestDB(t)
+	if err := db.SaveUser(&UserData{ID: "t1", Username: "t", IsTeacher: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		ref  string
+		on   bool
+		want []string
+	}{
+		{"a.1", true, []string{"a.1"}},
+		{"b.2", true, []string{"a.1", "b.2"}},
+		{"a.1", true, []string{"a.1", "b.2"}}, // a repeated tap adds nothing
+		{"a.1", false, []string{"b.2"}},
+		{"c.1", false, []string{"b.2"}},
+	} {
+		if err := db.SetFavoriteQuestion("t1", step.ref, step.on); err != nil {
+			t.Fatal(err)
+		}
+		u, err := db.GetUser("t1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(u.FavoriteQuestions, ",") != strings.Join(step.want, ",") {
+			t.Errorf("after %s=%v: favorites = %v, want %v", step.ref, step.on, u.FavoriteQuestions, step.want)
+		}
+	}
+	if err := db.SetFavoriteQuestion("nobody", "a.1", true); err == nil {
+		t.Error("unknown user accepted")
 	}
 }

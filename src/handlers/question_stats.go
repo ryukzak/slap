@@ -44,6 +44,7 @@ func (c resultCounts) OKPercent() string {
 type questionStat struct {
 	Ref, Text string
 	Skip      bool
+	Favorite  bool // the viewing teacher's ★
 	resultCounts
 	Students int    // students asked the question
 	Last     string // date of the latest answer, e.g. "12-17"
@@ -93,7 +94,9 @@ func taskTitleOf(id storage.TaskID) string {
 	return id
 }
 
-func buildQuestionStats(topics []config.Topic, users []*storage.UserData) questionStatsView {
+// buildQuestionStats counts the answers of all users; favorites are the
+// viewing teacher's favorite question refs.
+func buildQuestionStats(topics []config.Topic, users []*storage.UserData, favorites map[string]bool) questionStatsView {
 	var v questionStatsView
 	loc := PrimaryLoc
 	if loc == nil {
@@ -159,7 +162,7 @@ func buildQuestionStats(topics []config.Topic, users []*storage.UserData) questi
 		for qi, q := range t.Questions {
 			ref := t.QuestionRef(qi)
 			acc := refs[ref]
-			qs := questionStat{Ref: ref, Text: q.Text, Skip: q.Skip, resultCounts: acc.resultCounts, Students: len(acc.students)}
+			qs := questionStat{Ref: ref, Text: q.Text, Skip: q.Skip, Favorite: favorites[ref], resultCounts: acc.resultCounts, Students: len(acc.students)}
 			if !acc.last.IsZero() {
 				qs.Last = day(acc.last)
 			}
@@ -222,7 +225,8 @@ func buildQuestionStats(topics []config.Topic, users []*storage.UserData) questi
 
 // QuestionStatsHandler renders the question statistics page.
 func QuestionStatsHandler(w http.ResponseWriter, r *http.Request) {
-	if teacherSession(w, r) == nil {
+	sessionUser := teacherSession(w, r)
+	if sessionUser == nil {
 		return
 	}
 	users, err := DB.ListUsers()
@@ -230,5 +234,5 @@ func QuestionStatsHandler(w http.ResponseWriter, r *http.Request) {
 		httpError(w, r, "Failed to list users", http.StatusInternalServerError)
 		return
 	}
-	renderPage(w, r, "templates/questions.html", buildQuestionStats(AppConfig.Topics, users))
+	renderPage(w, r, "templates/questions.html", buildQuestionStats(AppConfig.Topics, users, favoriteQuestions(sessionUser.ID)))
 }

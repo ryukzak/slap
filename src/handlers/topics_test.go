@@ -60,7 +60,7 @@ func TestScoreWithinTopic(t *testing.T) {
 
 	score := func(recent map[string]int) map[string]candidate {
 		out := map[string]candidate{}
-		for _, c := range scoreCandidates(task, []config.Topic{topic}, user, recentAsks{Count: recent, Scope: "in this lesson"}) {
+		for _, c := range scoreCandidates(task, []config.Topic{topic}, user, recentAsks{Count: recent, Scope: "in this lesson"}, nil) {
 			out[c.Ref] = c
 		}
 		return out
@@ -101,15 +101,39 @@ func TestSkippedNotOffered(t *testing.T) {
 	gone.RelatedTasks, gone.Ask, gone.Skip = []storage.TaskID{"m68k"}, config.AskOnce, true
 	user := &storage.UserData{ID: "s1"}
 
-	cands := scoreCandidates(task, []config.Topic{live, gone}, user, recentAsks{})
+	cands := scoreCandidates(task, []config.Topic{live, gone}, user, recentAsks{}, nil)
 	if len(cands) != 1 || cands[0].Ref != "live.3" || !cands[0].Offered {
 		t.Fatalf("candidates = %+v, want only live.3", cands)
 	}
-	if sv := buildSheet(task, []config.Topic{live, gone}, user, recentAsks{}, "", time.Now()); sv.TotalTopics != 1 || sv.ToAsk != 1 {
+	if sv := buildSheet(task, []config.Topic{live, gone}, user, recentAsks{}, nil, "", time.Now()); sv.TotalTopics != 1 || sv.ToAsk != 1 {
 		t.Errorf("totals: topics %d, to ask %d; a skipped topic is not counted", sv.TotalTopics, sv.ToAsk)
 	}
 	if hasTopics([]config.Topic{gone}, "m68k") {
 		t.Error("a task with only skipped topics has no topics")
+	}
+}
+
+func TestFavoriteQuestion(t *testing.T) {
+	PrimaryLoc = time.UTC
+	task := &config.Task{ID: "m68k"}
+	topic := *testTopic("m", 3)
+	topic.RelatedTasks, topic.Ask = []storage.TaskID{"m68k"}, config.AskOnce
+	other := *testTopic("o", 1)
+	other.RelatedTasks, other.Ask = []storage.TaskID{"m68k"}, config.AskOnce
+	user := &storage.UserData{ID: "s1"}
+	favorites := map[string]bool{"m.3": true}
+
+	// New task-bound topics, questions never asked: 40 + 20 + 5 each; the
+	// teacher's favorite gets +10, so it is offered for its topic and its
+	// topic goes first.
+	sv := buildSheet(task, []config.Topic{other, topic}, user, recentAsks{}, favorites, "", time.Now())
+	if len(sv.ToAskRows) != 2 || sv.ToAskRows[0].Ref != "m.3" || !sv.ToAskRows[0].Favorite || sv.ToAskRows[1].Favorite {
+		t.Fatalf("rows = %+v, want the favorite m.3 first and starred", sv.ToAskRows)
+	}
+	for _, c := range scoreCandidates(task, []config.Topic{topic}, user, recentAsks{}, favorites) {
+		if fav := strings.Contains(c.Comment, "your favorite"); fav != (c.Ref == "m.3") || (fav && c.Score != 75) {
+			t.Errorf("%s: score %v, comment %q", c.Ref, c.Score, c.Comment)
+		}
 	}
 }
 
@@ -187,7 +211,7 @@ func TestBuildSheet(t *testing.T) {
 	}}
 	none := recentAsks{Scope: "in 24h"}
 
-	sv := buildSheet(task, topics, user, none, "", day.Add(time.Hour))
+	sv := buildSheet(task, topics, user, none, nil, "", day.Add(time.Hour))
 
 	// Asked: answers that count for this task — its own, ask-once topics from
 	// other tasks (mmio, family), own questions of this task. algo.2 was
@@ -238,16 +262,16 @@ func TestBuildSheet(t *testing.T) {
 
 	// Recent asks to other students mark the row and push the question down.
 	leak := recentAsks{Count: map[string]int{"addr.2": 2}, Scope: "in this lesson"}
-	if lv := buildSheet(task, topics, user, leak, "", day); lv.ToAskRows[0].Ref != "addr.1" {
+	if lv := buildSheet(task, topics, user, leak, nil, "", day); lv.ToAskRows[0].Ref != "addr.1" {
 		t.Errorf("with addr.2 asked in the lesson, first = %s, want addr.1", lv.ToAskRows[0].Ref)
 	}
 	leak.Count["addr.1"] = 1 // both heard: fewer listeners wins, marked
-	if lv := buildSheet(task, topics, user, leak, "", day); lv.ToAskRows[0].Ref != "addr.1" || lv.ToAskRows[0].Leak != "asked 1 other student(s) in this lesson" {
+	if lv := buildSheet(task, topics, user, leak, nil, "", day); lv.ToAskRows[0].Ref != "addr.1" || lv.ToAskRows[0].Leak != "asked 1 other student(s) in this lesson" {
 		t.Errorf("first = %s, leak note = %q", lv.ToAskRows[0].Ref, lv.ToAskRows[0].Leak)
 	}
 
 	// Clicking a row selects it in place: order and numbers stay.
-	cv := buildSheet(task, topics, user, none, algo.Ref, day)
+	cv := buildSheet(task, topics, user, none, nil, algo.Ref, day)
 	for i, r := range cv.ToAskRows {
 		if r.Ref != rows[i].Ref || r.N != rows[i].N || r.Selected != (i == 2) {
 			t.Errorf("after selecting algo, row %d = %s #%d selected=%v; the order must not change", i, r.Ref, r.N, r.Selected)
@@ -255,7 +279,7 @@ func TestBuildSheet(t *testing.T) {
 	}
 
 	// Selecting the own-question row closes every question row.
-	ov := buildSheet(task, topics, user, none, ownQuestionRef, day)
+	ov := buildSheet(task, topics, user, none, nil, ownQuestionRef, day)
 	if !ov.OwnSelected {
 		t.Error("own question row not selected")
 	}
@@ -273,7 +297,7 @@ func TestBuildSheet(t *testing.T) {
 	if sv.Comment != wantComment {
 		t.Errorf("comment = %q, want %q", sv.Comment, wantComment)
 	}
-	if late := buildSheet(task, topics, user, none, "", day.Add(13*time.Hour)); late.Comment != "" {
+	if late := buildSheet(task, topics, user, none, nil, "", day.Add(13*time.Hour)); late.Comment != "" {
 		t.Errorf("comment next day = %q, want empty", late.Comment)
 	}
 	// Asked rows carry what a correction needs.

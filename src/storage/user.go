@@ -3,6 +3,7 @@ package storage
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -20,7 +21,7 @@ type UserNote struct {
 }
 
 // TopicCheck is one answer to a topic question, recorded by a teacher.
-// Checks are append-only and shared between teachers.
+// Checks are shared between teachers; one recorded by mistake can be deleted.
 type TopicCheck struct {
 	// Question is "<topic-id>.<n>", or "" for a teacher's own question; Text
 	// is a snapshot of the question, so the history stays readable after the
@@ -60,6 +61,9 @@ type UserData struct {
 	// TokenVersion is copied into every session token; UpdatePassword bumps
 	// it, ending every session issued before.
 	TokenVersion int `json:"token_version,omitempty"`
+	// FavoriteQuestions are a teacher's own favorite catalog questions
+	// ("<topic-id>.<n>"): the prompter offers them first.
+	FavoriteQuestions []string `json:"favorite_questions,omitempty"`
 }
 
 func (d *DB) SaveUser(userData *UserData) error {
@@ -308,6 +312,48 @@ func (d *DB) UpdateTopicCheckResult(userID string, index int, createdAt time.Tim
 		now := time.Now()
 		c := &user.Checks[index]
 		c.Result, c.ChangedBy, c.ChangedAt = result, changedBy, &now
+		return setValue(b, userID, *user)
+	})
+}
+
+// DeleteTopicCheck removes the user's index-th check, recorded by mistake,
+// and returns it. createdAt must match the check's CreatedAt, so a stale page
+// can't delete a different check.
+func (d *DB) DeleteTopicCheck(userID string, index int, createdAt time.Time) (TopicCheck, error) {
+	var deleted TopicCheck
+	err := d.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(d.bucketName)
+		user, err := getValue[UserData](b, userID)
+		if err != nil {
+			return err
+		}
+		if index < 0 || index >= len(user.Checks) || !user.Checks[index].CreatedAt.Equal(createdAt) {
+			return fmt.Errorf("check not found")
+		}
+		deleted = user.Checks[index]
+		user.Checks = append(user.Checks[:index], user.Checks[index+1:]...)
+		return setValue(b, userID, *user)
+	})
+	return deleted, err
+}
+
+// SetFavoriteQuestion adds (on) or removes a question ref in the user's
+// favorites; adding one already there changes nothing.
+func (d *DB) SetFavoriteQuestion(userID, ref string, on bool) error {
+	return d.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(d.bucketName)
+		user, err := getValue[UserData](b, userID)
+		if err != nil {
+			return err
+		}
+		if slices.Contains(user.FavoriteQuestions, ref) == on {
+			return nil
+		}
+		if on {
+			user.FavoriteQuestions = append(user.FavoriteQuestions, ref)
+		} else {
+			user.FavoriteQuestions = slices.DeleteFunc(user.FavoriteQuestions, func(f string) bool { return f == ref })
+		}
 		return setValue(b, userID, *user)
 	})
 }

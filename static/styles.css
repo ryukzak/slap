@@ -152,7 +152,8 @@ html[data-theme] .border-gray-600 {
   border-color: var(--slap-border-strong) !important;
 }
 
-html[data-theme] .text-white {
+html[data-theme] .text-white,
+html[data-theme] .text-gray-100 {
   color: var(--slap-text-strong) !important;
 }
 
@@ -352,6 +353,10 @@ html[data-theme="light"] .theme-toggle-label-light {
 }
 
 /* Dark theme parity with the original Tailwind palette */
+html[data-theme="dark"] .text-gray-100 {
+  color: #f3f4f6 !important;
+}
+
 html[data-theme="dark"] .text-gray-200 {
   color: #e5e7eb !important;
 }
@@ -478,6 +483,38 @@ html[data-theme] .score-rule-status-gray,
 html[data-theme] .score-rule-status-not_applied,
 html[data-theme] .score-rule-effect-gray {
   color: var(--slap-score-rule-idle) !important;
+}
+
+/* Prompter: a question row opens in place (<details name="prompter-ask">) */
+.prompter-ask > summary {
+  list-style: none;
+}
+
+.prompter-ask > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prompter-ask-marker::before {
+  content: "·";
+}
+
+.prompter-ask[open] > summary .prompter-ask-marker::before {
+  content: "→";
+}
+
+.prompter-ask[open] {
+  background-color: var(--slap-bg-surface);
+  box-shadow: inset 2px 0 0 var(--slap-link);
+}
+
+html[data-theme] .prompter-ask[open] > summary .prompter-ask-marker {
+  color: var(--slap-link-soft) !important;
+}
+
+html[data-theme] .prompter-ask[open] > summary .prompter-ask-text {
+  color: var(--slap-text-strong) !important;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 /* Markdown */

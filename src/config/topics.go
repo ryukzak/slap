@@ -32,6 +32,7 @@ var ScoringFeatures = []string{
 	"answered_ok_before", // 1: last answer to this question was OK
 	"failed_before",      // 1: last answer to this question was fail or partial
 	"heard_recently",     // number of other students asked it in this lesson (or 24h)
+	"favorite",           // 1: the teacher marked this question as a favorite
 }
 
 // ScoringFeatureHelp explains each feature on the prompter's scoring page.
@@ -44,11 +45,12 @@ var ScoringFeatureHelp = map[string]string{
 	"answered_ok_before": "1 if the student's last answer to this question was OK, in any task. Pushes an already answered question down.",
 	"failed_before":      "1 if the student's last answer to this question was \"no answer\" or \"partly\". A re-check prefers another question of the topic.",
 	"heard_recently":     "How many other students got this question in this lesson (or in the last 24 hours without a current lesson): they may have heard it.",
+	"favorite":           "1 if you marked this question with ★ (each teacher has their own favorites): offered before the other questions of its topic.",
 }
 
 // DefaultScoring orders re-check → new topic, task-bound topics first within
-// each, then prefers questions new to the student and not heard by others in
-// the room.
+// each, then prefers the teacher's favorites and questions new to the student
+// and not heard by others in the room.
 var DefaultScoring = map[string]float64{
 	"recheck":            100,
 	"new_topic":          40,
@@ -58,6 +60,7 @@ var DefaultScoring = map[string]float64{
 	"answered_ok_before": -10,
 	"failed_before":      -3,
 	"heard_recently":     -15,
+	"favorite":           10,
 }
 
 // Topic is a unit of student coverage: interchangeable questions about one

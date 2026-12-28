@@ -1,4 +1,16 @@
 {{ define "prompter_why" }}<span class="{{ if eq . "re-check" }}text-red-400{{ else if eq . "new topic" }}text-blue-400{{ else }}text-gray-400{{ end }}">{{.}}</span>{{ end }}
+{{/* ★ toggles the teacher's favorite question (.Ref); the response replaces the button. */}}
+{{ define "favorite_button" }}
+<button class="favorite-toggle flex-shrink-0 px-1.5 text-base leading-none {{ if .Favorite }}text-yellow-400{{ else }}text-gray-500{{ end }} hover:text-yellow-300"
+        type="button"
+        title="{{ if .Favorite }}Your favorite: offered first. Click to unmark{{ else }}Mark as your favorite: offered first{{ end }}"
+        aria-pressed="{{ if .Favorite }}true{{ else }}false{{ end }}"
+        hx-post="/prompter/favorite"
+        hx-vals='{"question": "{{.Ref}}", "on": "{{ if .Favorite }}0{{ else }}1{{ end }}"}'
+        hx-swap="outerHTML">
+{{ if .Favorite }}★{{ else }}☆{{ end }}
+</button>
+{{ end }}
 {{ define "prompter_answer_buttons" }}
 <button class="bg-blue-800 hover:bg-blue-700 text-xs px-3 py-1 rounded"
         type="button"
@@ -158,6 +170,14 @@
         hx-target="#prompter">
   ✗
 </button>
+<button class="text-red-400 hover:text-red-300 text-xs pl-2"
+        type="button"
+        title="Delete this answer: recorded by mistake"
+        hx-post="/prompter/user/{{$.ID}}/check/{{.Index}}/delete"
+        hx-confirm="Delete this answer? Use it for an answer recorded by mistake."
+        hx-target="#prompter">
+  [delete]
+</button>
 </form>
 </div>
 {{ end }}
@@ -181,73 +201,63 @@
        href="/prompter/user/{{$.ID}}/scoring?task={{$.TaskID}}"
        target="_blank">[scoring]</a>
   </div>
-  {{ if .OwnSelected }}
-  <div class="flex gap-2 p-2 -mx-2 border border-blue-800 rounded bg-gray-800">
-    <span class="w-5 flex-shrink-0 text-right text-blue-300">–</span>
-    <span class="w-3 flex-shrink-0 text-blue-300">→</span>
-    <form class="min-w-0 flex-1 space-y-1">
+{{/* <details name>: a tap opens a row in place (no request) and closes the open one; a second tap closes it. */}}
+<details class="prompter-ask border-b border-gray-800"
+         name="prompter-ask"
+         {{ if .OwnSelected }}
+         open
+         {{ end }}>
+  <summary class="flex gap-2 py-1 cursor-pointer hover:bg-gray-800">
+    <span class="w-5 flex-shrink-0 text-right text-gray-400">–</span>
+    <span class="prompter-ask-marker w-3 flex-shrink-0 text-gray-400"></span>
+    <span class="min-w-0 flex-1 text-gray-400">your own question…</span>
+  </summary>
+  <form class="pl-12 pr-1 pb-2 space-y-1">
+    <input type="hidden" name="task" value="{{$.TaskID}}">
+    <textarea class="bg-gray-900 border border-gray-700 text-gray-300 text-xs w-full p-2 rounded"
+              name="custom"
+              rows="2"
+              maxlength="1000"
+              aria-label="Your own question"
+              placeholder="Type the question, then mark the answer"></textarea>
+    <div class="flex flex-wrap gap-2">
+      {{ template "prompter_answer_buttons" $.ID }}
+    </div>
+  </form>
+</details>
+{{ range .ToAskRows }}
+<div class="flex items-start border-b border-gray-800">
+  <details class="prompter-ask min-w-0 flex-1"
+           name="prompter-ask"
+           {{ if .Selected }}
+           open
+           {{ end }}>
+    <summary class="flex gap-2 py-1 cursor-pointer hover:bg-gray-800">
+      <span class="w-5 flex-shrink-0 text-right text-gray-400">{{.N}}</span>
+      <span class="prompter-ask-marker w-3 flex-shrink-0 text-gray-400"></span>
+      <span class="min-w-0 flex-1">
+        <span class="prompter-ask-text block text-gray-300">{{.Text}}</span>
+        <span class="block text-gray-400">{{ template "prompter_why" .Why }} · {{.Topic}}{{ if .Note }} · {{.Note}}{{ end }}</span>
+      </span>
+    </summary>
+    <form class="pl-12 pr-1 pb-2 space-y-1">
+      <input type="hidden" name="question" value="{{.Ref}}">
       <input type="hidden" name="task" value="{{$.TaskID}}">
-      <label class="text-gray-400 block" for="prompter-own-question">
-        your own question
-      </label>
-      <textarea id="prompter-own-question"
-                class="bg-gray-900 border border-gray-700 text-gray-300 text-xs w-full p-2 rounded"
-                name="custom"
-                rows="2"
-                maxlength="1000"
-                autofocus
-                placeholder="Type the question, then mark the answer"></textarea>
+      {{ if .Leak }}
+      <div class="text-yellow-400">
+        {{.Leak}}
+      </div>
+      {{ end }}
       <div class="flex flex-wrap gap-2">
         {{ template "prompter_answer_buttons" $.ID }}
       </div>
     </form>
+  </details>
+  <div class="py-1">
+    {{ template "favorite_button" . }}
   </div>
-{{ else }}
-  <button class="w-full text-left flex gap-2 py-1 border-b border-gray-800 hover:bg-gray-800"
-          type="button"
-          title="Ask your own question"
-          hx-get="/prompter/user/{{$.ID}}?task={{$.TaskID}}&now=own"
-          hx-target="#prompter">
-    <span class="w-5 flex-shrink-0 text-right text-gray-400">–</span>
-    <span class="w-3 flex-shrink-0 text-gray-400">·</span>
-    <span class="min-w-0 flex-1 text-gray-400">your own question…</span>
-  </button>
-  {{ end }}
-  {{ range .ToAskRows }}
-  {{ if .Selected }}
-  <div class="flex gap-2 p-2 -mx-2 border border-blue-800 rounded bg-gray-800">
-    <span class="w-5 flex-shrink-0 text-right text-blue-300">{{.N}}</span>
-    <span class="w-3 flex-shrink-0 text-blue-300">→</span>
-    <div class="min-w-0 flex-1 space-y-1">
-      <div class="text-gray-100 text-sm">
-        {{.Text}}
-      </div>
-      <div class="text-gray-400">
-        {{ template "prompter_why" .Why }} · {{.Topic}}{{ if .Note }} · {{.Note}}{{ end }}
-        {{ if .Leak }}· <span class="text-yellow-400">{{.Leak}}</span>{{ end }}
-      </div>
-      <form class="flex flex-wrap gap-2 pt-1">
-        <input type="hidden" name="question" value="{{.Ref}}">
-        <input type="hidden" name="task" value="{{$.TaskID}}">
-        {{ template "prompter_answer_buttons" $.ID }}
-      </form>
-    </div>
-  </div>
-{{ else }}
-  <button class="w-full text-left flex gap-2 py-1 border-b border-gray-800 hover:bg-gray-800"
-          type="button"
-          title="Select this question"
-          hx-get="/prompter/user/{{$.ID}}?task={{$.TaskID}}&now={{.Ref}}"
-          hx-target="#prompter">
-    <span class="w-5 flex-shrink-0 text-right text-gray-400">{{.N}}</span>
-    <span class="w-3 flex-shrink-0 text-gray-400">·</span>
-    <span class="min-w-0 flex-1">
-      <span class="block text-gray-300">{{.Text}}</span>
-      <span class="block text-gray-400">{{ template "prompter_why" .Why }} · {{.Topic}}{{ if .Note }} · {{.Note}}{{ end }}</span>
-    </span>
-  </button>
-  {{ end }}
-  {{ end }}
+</div>
+{{ end }}
 </div>
 <hr class="border-gray-700">
 <div class="space-y-1">

@@ -280,6 +280,8 @@ func main() {
 	r.HandleFunc("/prompter/user/{userID}/check", handlers.PrompterCheckHandler).Methods("POST")
 	r.HandleFunc("/prompter/user/{userID}/scoring", handlers.PrompterScoringHandler).Methods("GET")
 	r.HandleFunc("/prompter/user/{userID}/check/{index}", handlers.PrompterCheckChangeHandler).Methods("POST")
+	r.HandleFunc("/prompter/user/{userID}/check/{index}/delete", handlers.PrompterCheckDeleteHandler).Methods("POST")
+	r.HandleFunc("/prompter/favorite", handlers.FavoriteQuestionHandler).Methods("POST")
 	r.HandleFunc("/tags", handlers.TagsIndexHandler).Methods("GET")
 	r.HandleFunc("/tags/{tag}", handlers.TagDetailHandler).Methods("GET")
 	r.HandleFunc("/user/{userID}", handlers.UserInfoHandler).Methods("GET")

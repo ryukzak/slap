@@ -74,7 +74,8 @@ TopicCheck {question: "<id>.<n>" | "" (own question), text (snapshot),
 - A teacher's **own question** (not from the catalog) has an empty
   `question`; it belongs to its task and does not count towards topics.
 - A wrong result is **corrected in place** (`changed_by` / `changed_at` are
-  set); the correction is refused if the record changed meanwhile.
+  set); an answer recorded by mistake is **deleted**. Both are refused if the
+  record changed meanwhile.
 
 ## 3. Coverage
 
@@ -104,10 +105,13 @@ uncovered topic, sorted by score (ties: file order).
 | `answered_ok_before` | the student answered it OK before | −10 |
 | `failed_before` | the student failed it before | −3 |
 | `heard_recently` | other students got it in this lesson (each) | −15 |
+| `favorite` | the teacher marked it with ★ | 10 |
 
 So the list goes re-check → new, task-specific topics before shared ones,
-and inside a topic a question the student has not had — in any task — and
-the room has not just heard. `heard_recently` counts the answers of the
+and inside a topic the teacher's favorite, a question the student has not
+had — in any task — and the room has not just heard. Favorites are per
+teacher (`favorite_questions` in the teacher's record), toggled by ☆ / ★ in
+the prompter and on `/questions`. `heard_recently` counts the answers of the
 students enrolled in the lesson the task is queued for, since its check
 window opened; without a current lesson, anyone's in the last 24 hours.
 
@@ -158,10 +162,13 @@ asked 2 (✓1 ~0 ✗1) · to ask 12 · topics covered 1/15
   given in each; a click switches the sheet to that task. The shared window
   sets the student and task in focus (task page, lesson record).
 - **Asked** — answers that bear on this task (topics from any task, own
-  questions of this task), with where and by whom; `✓ ~ ✗` corrects one.
-- **To ask** — one row per uncovered topic in score order; a click selects a
-  row in place (the order never changes). The own-question row opens a text
-  box with the same buttons and stays open for the next one.
+  questions of this task), with where and by whom; `✓ ~ ✗` corrects one,
+  `[delete]` removes one recorded by mistake.
+- **To ask** — one row per uncovered topic in score order; a tap opens a row
+  in place, in the browser (the order never changes), a second tap closes
+  it; ☆ / ★ marks the question as the teacher's favorite. The own-question
+  row opens a text box with the same buttons and stays open for the next
+  one.
 - **Suggested comment** — today's answers in this task as
   `- question — answered / partly answered / no answer`, rebuilt after every
   click. `[insert into review]` sends it over the BroadcastChannel into the
