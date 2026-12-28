@@ -66,7 +66,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 ## Question statistics (`/questions`)
 
 - Teacher only, `[questions]` in the nav; needs `catalog_file`. Lists question texts and student answers, so keep it off a shared screen.
-- One table in catalog order (category → topic → question): times asked, `✓ ~ ✗`, ok %, students, date last asked. `skip` questions and topics are greyed out; never-asked questions show `–`.
+- One table in catalog order (category → topic → question): times asked, `✓ ~ ✗`, ok %, students, date last asked. `skip` questions and topics are greyed out; never-asked questions show `–`. ☆ / ★ next to a ref toggles the teacher's favorite (see the prompter).
 - Topic rows add covered (an OK answer with no later fail or partial) and re-check (the latest answer is a fail or partial); `ask: each-task` topics count per student and task.
 - **// teachers**: answers recorded per teacher, with `✓ ~ ✗`, ok % and students. **// own questions**: teachers' own questions (not in the catalog), newest first, with teacher, student, task and result.
 - The summary line also counts answers to questions no longer in the catalog.
@@ -84,8 +84,9 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - The prompter follows the student and task in focus in other slap windows of the same browser (profile, task page, expanded lesson record).
 - **Teacher notes** come first: all notes (author, time) plus an add form. Append-only, shared among all teachers, invisible to students. With no prompter open, the profile and lesson records show `[teacher notes (N): open prompter]` (count only); `/users` shows `notes: N`.
 - **Questions** (with `catalog_file`): a strip of the student's tasks that have questions (status, score, answers given), then a sheet for the task in focus:
-  - **asked** — answers that count for this task, with teacher, date and the task they were given in; `✓ ~ ✗` corrects one in place;
-  - **to ask** — one question per uncovered topic, sorted by score: re-checks first, task-specific before shared topics, questions the student has not had and the room has not just heard; a click selects a row in place, `[✓ answered] [~ partly] [✗ no answer]` record the answer; a first row takes the teacher's own question;
+  - **asked** — answers that count for this task, with teacher, date and the task they were given in; `✓ ~ ✗` corrects one in place, `[delete]` removes one recorded by mistake;
+  - **to ask** — one question per uncovered topic, sorted by score: re-checks first, task-specific before shared topics, the teacher's favorites, questions the student has not had and the room has not just heard; a tap opens a row in place without reloading and a second tap closes it, `[✓ answered] [~ partly] [✗ no answer]` record the answer; a first row takes the teacher's own question;
+  - **favorites** — ☆ / ★ on a question (in the sheet and on `/questions`) marks it as the teacher's own favorite: it is offered before the other questions of its topic and its topic moves up;
   - **suggested comment** — today's answers in this task, `[copy]` or `[insert into review]` (into the open review of that student and task in the shared window).
 - One OK answer covers a topic; `ask: once` topics count across tasks, `ask: each-task` ones per task. Answers are shared among teachers and attempts.
 - `[scoring]` opens a debug page: the inputs and every candidate question with its features, weights, score and explanation; hovering a column header explains what it means.
