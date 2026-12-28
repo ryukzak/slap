@@ -435,12 +435,12 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	totalEffect := 0
 
 	if dbUser.IsStudent {
-		getCheckedTime := func(taskID storage.TaskID) (*time.Time, error) {
+		getCheckedTime := func(taskID storage.TaskID, last bool) (*time.Time, error) {
 			records, err := DB.ListTaskRecords(profileUserID, taskID)
 			if err != nil {
 				return nil, err
 			}
-			at, _ := latestCheckedInfo(records)
+			at, _ := checkedInfo(records, AppConfig.GetTask(taskID), last)
 			return at, nil
 		}
 
@@ -1203,12 +1203,12 @@ func UserListCSVHandler(w http.ResponseWriter, r *http.Request) {
 
 // calculateStudentTotalEffectWithRecords calculates total effect using preloaded records
 func calculateStudentTotalEffectWithRecords(allRecords map[storage.TaskID][]storage.TaskRecord) (int, error) {
-	getCheckedTime := func(taskID storage.TaskID) (*time.Time, error) {
+	getCheckedTime := func(taskID storage.TaskID, last bool) (*time.Time, error) {
 		records, ok := allRecords[taskID]
 		if !ok {
 			return nil, nil
 		}
-		at, _ := latestCheckedInfo(records)
+		at, _ := checkedInfo(records, AppConfig.GetTask(taskID), last)
 		return at, nil
 	}
 

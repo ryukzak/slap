@@ -120,6 +120,10 @@ type ScoreRule struct {
 	TaskIDs   []storage.TaskID `yaml:"task_ids"`
 	Condition Condition        `yaml:"condition"`
 	Effect    int              `yaml:"effect"`
+	// PenalizeUnscored applies the rule even to a student who has no score on
+	// any of its tasks. By default such a student hasn't taken part in the
+	// tasks yet, and the rule waits (active) instead of applying.
+	PenalizeUnscored bool `yaml:"penalize_unscored,omitempty"`
 }
 
 // Condition defines when the rule applies
@@ -128,6 +132,11 @@ type Condition struct {
 	CheckedBefore    *time.Time       `yaml:"checked_before,omitempty"`
 	MinCheckedBefore int              `yaml:"min_checked_before,omitempty"`
 	CheckedAfterTask []storage.TaskID `yaml:"checked_after_task,omitempty"`
+	// GraceHours moves the checked_after / checked_before deadlines this many
+	// hours later, so work done shortly after a deadline still counts as on
+	// time. In a checked_after_task rule, the rule's tasks may get their last
+	// score up to this many hours after a reference task's first score.
+	GraceHours int `yaml:"grace_hours,omitempty"`
 }
 
 // Task represents a task in the system
@@ -151,6 +160,10 @@ type Task struct {
 	// exists and shows on the task page — it just isn't surfaced on the
 	// lesson page until added here. See IsAllowedTag.
 	Tags []string `yaml:"tags,omitempty"`
+	// CheckedAtLastScore makes score rules date this task by its latest scored
+	// teacher review instead of its first one, for a task whose first score
+	// is not final (e.g. raised after the student answers questions).
+	CheckedAtLastScore bool `yaml:"checked_at_last_score,omitempty"`
 }
 
 // Teacher is a user with the teacher role. Tasks is a white list of tasks
@@ -350,6 +363,10 @@ func LoadConfig(filePath string) (*Config, error) {
 
 		if hasAfterTask && condCount > 0 {
 			return nil, fmt.Errorf("score rule %s: checked_after_task cannot be combined with other conditions", rule.Name)
+		}
+
+		if rule.Condition.GraceHours < 0 {
+			return nil, fmt.Errorf("score rule %s: grace_hours cannot be negative", rule.Name)
 		}
 
 		// No conditions
