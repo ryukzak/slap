@@ -61,7 +61,7 @@ func ScoreRulesDebugHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		at, state := latestCheckedInfo(records)
+		at, state := checkedInfo(records, AppConfig.GetTask(taskID))
 		stateCache[taskID] = state
 		return at, nil
 	}
@@ -109,11 +109,11 @@ func ScoreRulesDebugHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// fmtDebugTime renders a timestamp in the primary timezone, or "<never>" for a
-// task that was never accepted.
+// fmtDebugTime renders a timestamp in the primary timezone, or "<never scored>"
+// for a task that was never scored.
 func fmtDebugTime(t *time.Time) string {
 	if t == nil {
-		return "<never accepted>"
+		return "<never scored>"
 	}
 	loc := PrimaryLoc
 	if loc == nil {
@@ -126,8 +126,9 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "score-rule debug for @%s (id %s)\n", resp.Username, resp.UserID)
 	fmt.Fprintf(&b, "now: %s  (timezone: %s)\n", fmtDebugTime(&resp.Now), resp.Timezone)
-	fmt.Fprintf(&b, "checked time = student's submission time of the accepted (Checked) work,\n")
-	fmt.Fprintf(&b, "               or, if scored without a lesson, the latest submission time\n")
+	fmt.Fprintf(&b, "checked time = student's submission time of the work that got the task's\n")
+	fmt.Fprintf(&b, "               first score (latest score with checked_at_last_score);\n")
+	fmt.Fprintf(&b, "               reviews without a score don't count\n")
 	b.WriteString(strings.Repeat("=", 72) + "\n\n")
 
 	for _, rule := range resp.Rules {
@@ -137,6 +138,9 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 			fmt.Fprintf(&b, "  (min required: %d)", rule.MinRequired)
 		}
 		b.WriteString("\n")
+		if rule.GraceHours > 0 {
+			fmt.Fprintf(&b, "  grace_hours:    %d (included in the deadlines below)\n", rule.GraceHours)
+		}
 		if rule.CheckedAfter != nil {
 			fmt.Fprintf(&b, "  checked_after:  %s\n", fmtDebugTime(rule.CheckedAfter))
 		}
@@ -168,6 +172,8 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 		switch {
 		case rule.Applies:
 			fmt.Fprintf(&b, "  => APPLIED: %+d point(s)\n\n", rule.AppliedEffect)
+		case rule.Unscored:
+			b.WriteString("  => not applied yet (no task scored)\n\n")
 		case rule.IsActive && rule.ConditionKind == "after_task":
 			b.WriteString("  => not applied yet (task not checked yet)\n\n")
 		case rule.IsActive:

@@ -65,7 +65,7 @@ body contains "Lab 1 hard deadline"
 body contains "Mid-semester checkpoint"
 body contains "condition: min_checked_before"
 body contains "expected=before"
-body contains "<never accepted>"
+body contains "<never scored>"
 body contains "TOTAL applied effect:"
 
 # --- JSON trace ---

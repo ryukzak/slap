@@ -50,6 +50,11 @@ tasks:
     # lesson-tags-allowlist.hurl).
     tags:
       - "approve"
+    # Score rules date a task by the student's submission that got its first
+    # scored teacher review (reviews without a leading score don't count).
+    # Set this to use the latest scored review instead, e.g. when the first
+    # score is raised after the student answers questions.
+    # checked_at_last_score: true
     description: |
       # Basic Data Structures
 
@@ -217,6 +222,11 @@ tasks:
       topics on the lesson page to avoid picking a duplicate.
 
 score_rules:
+  # A task counts as checked once a teacher review gives it a score. A rule
+  # waits (active) while the student has no score on any of its tasks, unless
+  # it sets `penalize_unscored: true`. `grace_hours` under `condition` moves
+  # its checked_after / checked_before deadlines that many hours later.
+
   # Tiered deadline — use non-overlapping ranges.
   - name: "Lab 1 soft deadline"
     task_ids: ["task1"]
@@ -236,6 +246,7 @@ score_rules:
     task_ids: ["task2", "task3"]
     condition:
       checked_after: "2026-04-10T23:59:00+03:00"
+      grace_hours: 24 # checked by 2026-04-11T23:59 still counts as on time
     effect: -1
 
   # Bonus for early completion.
@@ -259,6 +270,7 @@ score_rules:
       min_checked_before: 4
       checked_before: "2026-05-01T23:59:00+03:00"
     effect: -2
+    penalize_unscored: true # also students with no scored task
 
   # Task checked after any listed task → penalty.
   - name: "Lab 2 before Labs 3-4"

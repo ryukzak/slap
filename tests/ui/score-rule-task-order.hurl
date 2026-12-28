@@ -44,7 +44,7 @@ jsonpath "$.rules[6].condition_kind" == "after_task"
 jsonpath "$.rules[6].after_tasks" count == 2
 jsonpath "$.rules[6].status" == "active"
 
-# Lab 3 checked before Lab 2: applied.
+# Lab 3 reviewed without a score (a topic approval): not checked yet.
 POST {{base_url}}/user/{{student_id}}/task/task3/journal
 Cookie: user_data={{student_token}}
 [FormParams]
@@ -52,6 +52,25 @@ content: Lab 3 submission
 
 HTTP 303
 
+POST {{base_url}}/user/{{student_id}}/task/task3/journal
+Cookie: user_data={{teacher_token}}
+[FormParams]
+role: review
+content: topic approved, present it next week
+
+HTTP 303
+
+GET {{base_url}}/user/{{student_id}}/score-debug
+Cookie: user_data={{student_token}}
+
+HTTP 200
+[Asserts]
+jsonpath "$.rules[6].after_tasks[0].task_id" == "task3"
+jsonpath "$.rules[6].after_tasks[0].checked_at" == null
+jsonpath "$.rules[6].after_tasks[0].state" == "not scored (Checked)"
+jsonpath "$.rules[6].status" == "active"
+
+# Lab 3 scored before Lab 2: Lab 2 has no score yet, so the penalty waits.
 POST {{base_url}}/user/{{student_id}}/task/task3/journal
 Cookie: user_data={{teacher_token}}
 [FormParams]
@@ -65,10 +84,12 @@ Cookie: user_data={{student_token}}
 
 HTTP 200
 [Asserts]
-jsonpath "$.rules[6].status" == "applied"
-jsonpath "$.rules[6].applied_effect" == -4
+jsonpath "$.rules[6].after_tasks[0].state" == "first score"
+jsonpath "$.rules[6].status" == "active"
+jsonpath "$.rules[6].unscored" == true
+jsonpath "$.rules[6].applied_effect" == 0
 
-# Lab 2 checked late: still applied.
+# Lab 2 scored after Lab 3: applied.
 POST {{base_url}}/user/{{student_id}}/task/task2/journal
 Cookie: user_data={{student_token}}
 [FormParams]
@@ -90,6 +111,7 @@ Cookie: user_data={{student_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.rules[6].status" == "applied"
+jsonpath "$.rules[6].applied_effect" == -4
 
 # Profile shows the compared tasks.
 GET {{base_url}}/user/{{student_id}}

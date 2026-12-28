@@ -440,7 +440,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return nil, err
 			}
-			at, _ := latestCheckedInfo(records)
+			at, _ := checkedInfo(records, AppConfig.GetTask(taskID))
 			return at, nil
 		}
 
@@ -1208,7 +1208,7 @@ func calculateStudentTotalEffectWithRecords(allRecords map[storage.TaskID][]stor
 		if !ok {
 			return nil, nil
 		}
-		at, _ := latestCheckedInfo(records)
+		at, _ := checkedInfo(records, AppConfig.GetTask(taskID))
 		return at, nil
 	}
 

@@ -318,6 +318,69 @@ score_rules:
 	}
 }
 
+func TestLoadConfig_ScoreRuleOptions(t *testing.T) {
+	path := writeTempConfig(t, `
+tasks:
+  - id: "lab1"
+    title: "Lab 1"
+  - id: "lab4"
+    title: "Lab 4"
+    checked_at_last_score: true
+score_rules:
+  - name: "Lab 1 late"
+    task_ids: ["lab1"]
+    condition:
+      min_checked_before: 1
+      checked_before: "2026-05-01T23:59:00+03:00"
+      grace_hours: 24
+    effect: -2
+    penalize_unscored: true
+`)
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	rule := cfg.ScoreRules[0]
+	if rule.Condition.GraceHours != 24 || !rule.PenalizeUnscored {
+		t.Errorf("grace_hours = %d, penalize_unscored = %v; want 24, true", rule.Condition.GraceHours, rule.PenalizeUnscored)
+	}
+	if cfg.GetTask("lab1").CheckedAtLastScore || !cfg.GetTask("lab4").CheckedAtLastScore {
+		t.Errorf("checked_at_last_score: lab1 = %v, lab4 = %v; want false, true",
+			cfg.GetTask("lab1").CheckedAtLastScore, cfg.GetTask("lab4").CheckedAtLastScore)
+	}
+}
+
+func TestLoadConfig_ScoreRuleGraceHoursRejected(t *testing.T) {
+	tests := []struct {
+		name, condition, wantErr string
+	}{
+		{"negative", `
+      checked_after: "2026-05-01T23:59:00+03:00"
+      grace_hours: -1`, "grace_hours cannot be negative"},
+		{"with checked_after_task", `
+      checked_after_task: ["lab4"]
+      grace_hours: 2`, "grace_hours needs a checked_after or checked_before deadline"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := writeTempConfig(t, `
+tasks:
+  - id: "lab1"
+    title: "Lab 1"
+  - id: "lab4"
+    title: "Lab 4"
+score_rules:
+  - name: "Lab 1 late"
+    task_ids: ["lab1"]
+    effect: -2
+    condition:`+tt.condition+"\n")
+			if _, err := LoadConfig(path); err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("LoadConfig error = %v, want containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestCanCheck(t *testing.T) {
 	c := Config{Teachers: []Teacher{
 		{ID: "all"},
