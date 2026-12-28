@@ -274,6 +274,7 @@ func main() {
 	r.HandleFunc("/users/csv", handlers.UserListCSVHandler).Methods("GET")
 	r.HandleFunc("/teachers", handlers.TeacherListHandler).Methods("GET")
 	r.HandleFunc("/questions", handlers.QuestionStatsHandler).Methods("GET")
+	r.HandleFunc("/submissions", handlers.SubmissionsHandler).Methods("GET")
 	r.HandleFunc("/prompter", handlers.PrompterHandler).Methods("GET")
 	r.HandleFunc("/prompter/user/{userID}", handlers.PrompterNotesPartialHandler).Methods("GET")
 	r.HandleFunc("/prompter/user/{userID}/check", handlers.PrompterCheckHandler).Methods("POST")

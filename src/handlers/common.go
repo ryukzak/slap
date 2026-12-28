@@ -145,6 +145,7 @@ func sessionNav(r *http.Request) *Nav {
 			link("students", "/users"),
 			link("teachers", "/teachers"),
 			link("questions", "/questions"),
+			link("submissions", "/submissions"),
 			NavLink{Prompter: true})
 	}
 	links = append(links,

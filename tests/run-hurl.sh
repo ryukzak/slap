@@ -302,6 +302,10 @@ run_test tests/ui/question-stats-access.hurl \
     --variable "student_id=${TIMESTAMP}65" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/submissions-page.hurl \
+    --variable "student_id=${TIMESTAMP}66" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"
