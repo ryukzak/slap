@@ -109,8 +109,8 @@ HTTP 200
 [Asserts]
 body contains "<span class=\"text-blue-300\">/submissions</span>"
 body contains "<span class=\"slap-nav-current text-gray-200\">[submissions]</span>"
-body contains "href=\"?task=task1\">[Lab 1]</a>"
-body matches "\\[Lab 1\\]</a>\\s*<span class=\"submissions-count text-gray-500\">[1-9][0-9]*/[1-9][0-9]*</span>"
+# The task grid: task ids, each with scored/students next to it
+body matches "href=\"\\?task=task1\">task1</a>\\s*<span class=\"submissions-count text-gray-500\">[1-9][0-9]*/[1-9][0-9]*</span>"
 body not contains "Variant solution {{student_id}}"
 
 # Step 5: Task chosen: every scored submission, grouped by variant
@@ -120,10 +120,9 @@ Cookie: user_data={{teacher_token}}
 HTTP 200
 [Asserts]
 body contains "/task:&nbsp;Lab 1"
-body contains "href=\"?task=task1&amp;variant=3\">[3]</a>"
-body contains "href=\"?task=task1&amp;variant=-\">[no variant]</a>"
+body contains "href=\"?task=task1&amp;variant=-\">no variant</a>"
 # 900002 is the only student with variant 3 for task1: scored of students is 1/1
-body matches "\\[3\\]</a>\\s*<span class=\"submissions-count text-gray-500\">1/1</span>"
+body matches "href=\"\\?task=task1&amp;variant=3\">3</a>\\s*<span class=\"submissions-count text-gray-500\">1/1</span>"
 body contains "Variant solution {{student_id}}"
 body contains "Plain solution {{student_id}}"
 body contains "@Submissions Student {{student_id}}"

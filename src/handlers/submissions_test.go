@@ -65,7 +65,7 @@ func TestBuildSubmissions(t *testing.T) {
 	}
 
 	v := buildSubmissions(cfg, users, records, "", "")
-	if v.Task != nil || len(v.Tasks) != 2 || v.Tasks[0].Label != "Lab A" || v.Tasks[0].Count != "4/6" || v.Tasks[1].Count != "0/6" {
+	if v.Task != nil || len(v.Tasks) != 2 || v.Tasks[0].Label != "a" || v.Tasks[0].Count != "4/6" || v.Tasks[1].Count != "0/6" {
 		t.Fatalf("no task chosen: task=%v tasks=%+v", v.Task, v.Tasks)
 	}
 
