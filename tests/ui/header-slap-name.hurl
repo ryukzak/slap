@@ -1,7 +1,8 @@
 # Header instance name Test
 # The `name` config field (e.g. a course code) is rendered in the page header
 # so several SLAP instances can be told apart. It must be visible both to
-# anonymous visitors and inside authenticated pages.
+# anonymous visitors and inside authenticated pages. Together with the user
+# name before it, it forms one `user@slap-name` link home.
 #
 # Prerequisites: server running with default config (name: "slap.dev",
 #   teachers: [{id: "123"}]).
@@ -19,7 +20,8 @@ variable: teacher_password=TeacherPass123!
 HTTP 200
 [Asserts]
 body contains "slap-name"
-body contains "href=\"/\">{{slap_name}}</a>"
+# `user@slap-name` is one link home: the user-line loader and the name
+body matches "(?s)<a class=\"slap-home[^\"]*\" href=\"/\">\\s*<span hx-trigger=\"load\" hx-get=\"/parts/user-line\"></span>\\s*<span class=\"slap-name[^\"]*\">{{slap_name}}</span>\\s*</a>"
 body not contains ">SLAP</a>"
 
 # Step 2: Authenticated page keeps the name next to the page breadcrumb
@@ -38,7 +40,8 @@ Cookie: user_data={{teacher_token}}
 HTTP 200
 [Asserts]
 body contains "slap-name"
-body contains "href=\"/\">{{slap_name}}</a>"
+# `user@slap-name` is one link home: the user-line loader and the name
+body matches "(?s)<a class=\"slap-home[^\"]*\" href=\"/\">\\s*<span hx-trigger=\"load\" hx-get=\"/parts/user-line\"></span>\\s*<span class=\"slap-name[^\"]*\">{{slap_name}}</span>\\s*</a>"
 body not contains ">SLAP</a>"
 
 GET {{base_url}}/logout

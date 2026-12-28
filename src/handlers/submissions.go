@@ -37,7 +37,7 @@ type submissionGroup struct {
 	Rows     []submissionRow
 }
 
-// submissionOption is one choice in the task or variant row; Count is
+// submissionOption is one choice in the task or variant grid; Count is
 // "scored/students", e.g. "3/13".
 type submissionOption struct {
 	Label, Count, Href string
@@ -117,7 +117,7 @@ func buildSubmissions(cfg *config.Config, users []*storage.UserData, userRecords
 			}
 		}
 		v.Tasks = append(v.Tasks, submissionOption{
-			Label:  t.Title,
+			Label:  t.ID,
 			Count:  scoredOf(n, len(users)),
 			Href:   submissionsHref(t.ID, ""),
 			Active: t.ID == taskID,
