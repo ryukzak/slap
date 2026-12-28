@@ -54,7 +54,7 @@ func PrompterNotesPartialHandler(w http.ResponseWriter, r *http.Request) {
 
 	var sheet *sheetView
 	if task := AppConfig.GetTask(taskID); task != nil && hasTopics(AppConfig.Topics, task.ID) {
-		sv := buildSheet(task, AppConfig.Topics, dbUser, recentQuestions(dbUser.ID, task.ID, time.Now()), q.Get("now"), time.Now())
+		sv := buildSheet(task, AppConfig.Topics, dbUser, recentQuestions(dbUser.ID, task.ID, time.Now()), favoriteQuestions(sessionUser.ID), q.Get("now"), time.Now())
 		sheet = &sv
 	}
 

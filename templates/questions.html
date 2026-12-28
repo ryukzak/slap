@@ -18,6 +18,7 @@
   <div class="text-gray-400">
     Per topic, students: asked any of its questions (each-task topics: per student and task); covered: an OK answer
     with no fail or partial answer after it; re-check: the latest answer is a fail or partial one.
+    ☆ marks a question as your favorite: the prompter offers it first.
   </div>
   {{ if .Categories }}
   <div class="overflow-x-auto">
@@ -106,6 +107,7 @@
         <tr class="align-top border-t border-gray-800 {{ if or .Skip (not .Asked) }}text-gray-500{{ end }}">
           <td class="px-2 py-1 whitespace-nowrap text-gray-500">
             {{.Ref}}
+            {{ if not .Skip }}{{ template "favorite_button" . }}{{ end }}
           </td>
           <td class="px-2 py-1 min-w-[18rem]">
             {{.Text}}

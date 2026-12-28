@@ -36,7 +36,7 @@ func TestBuildQuestionStats(t *testing.T) {
 		{ID: "s3", Username: "Cid"}, // never asked
 	}
 
-	v := buildQuestionStats(topics, users)
+	v := buildQuestionStats(topics, users, nil)
 
 	if v.Total.Asked != 7 || v.Total.OK != 4 || v.Total.Partial != 2 || v.Total.Fail != 1 {
 		t.Errorf("total = %+v", v.Total)

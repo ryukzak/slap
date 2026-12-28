@@ -219,7 +219,9 @@ type sheetRow struct {
 	Why    string // rows to ask: re-check / continue / new topic
 	Note   string // rows to ask: the reason in detail
 	Leak   string // rows to ask: "asked 2 other students in this lesson"
-	// Selected: the row to ask now — shown expanded with the answer buttons.
+	// Favorite: rows to ask, the teacher marked the question with ★.
+	Favorite bool
+	// Selected: the row to ask now — opened with the answer buttons.
 	Selected bool
 }
 
@@ -329,9 +331,10 @@ func sortByScore(cs []candidate) {
 // scoreCandidates scores every question of every topic related to the task.
 // A topic's status uses the answers in its coverage scope ("per-task": this
 // task only, "once": any task); a question's history uses all the student's
-// answers. Within a topic the best-scoring question is offered (ties broken
-// per student, stably), unless the topic is covered.
-func scoreCandidates(task *config.Task, topics []config.Topic, user *storage.UserData, recent recentAsks) []candidate {
+// answers. favorites are the teacher's own favorite question refs. Within a
+// topic the best-scoring question is offered (ties broken per student,
+// stably), unless the topic is covered.
+func scoreCandidates(task *config.Task, topics []config.Topic, user *storage.UserData, recent recentAsks, favorites map[string]bool) []candidate {
 	weights := scoringWeights()
 	lastByRef := map[string]storage.TopicCheck{}
 	for _, c := range user.Checks {
@@ -417,6 +420,10 @@ func scoreCandidates(task *config.Task, topics []config.Topic, user *storage.Use
 				vals["heard_recently"] = float64(n)
 				qComment += "; asked " + strconv.Itoa(n) + " other student(s) " + recent.Scope
 			}
+			if favorites[ref] {
+				vals["favorite"] = 1
+				qComment += "; your favorite"
+			}
 
 			c := candidate{Topic: t, Ref: ref, Text: t.Questions[qi].Text, Covered: v.Covered, Done: v.Status == topicCovered, tie: rnd.Int(), order: order}
 			order++
@@ -426,7 +433,7 @@ func scoreCandidates(task *config.Task, topics []config.Topic, user *storage.Use
 			}
 			c.Comment = topicComment + "; " + qComment
 			c.Row = row
-			c.Row.Ref, c.Row.Text = ref, t.Questions[qi].Text
+			c.Row.Ref, c.Row.Text, c.Row.Favorite = ref, t.Questions[qi].Text, favorites[ref]
 			if n := recent.Count[ref]; n > 0 {
 				c.Row.Leak = "asked " + strconv.Itoa(n) + " other student(s) " + recent.Scope
 			}
@@ -450,11 +457,12 @@ func scoreCandidates(task *config.Task, topics []config.Topic, user *storage.Use
 // buildSheet prepares the exam sheet for the task: every answer that counts
 // for it (its own checks, answers to its ask-once topics from other tasks,
 // own questions asked in it), then the best-scoring question of every related
-// topic that is not covered, sorted by score (see scoreCandidates). nowRef
+// topic that is not covered, sorted by score (see scoreCandidates; favorites
+// are the teacher's favorite question refs). nowRef
 // selects the question to ask now (default: the first; ownQuestionRef: the
 // teacher's own question row); selecting doesn't change the order. The comment lists
 // the answers given in this task within commentWindow of now.
-func buildSheet(task *config.Task, topics []config.Topic, user *storage.UserData, recent recentAsks, nowRef string, now time.Time) sheetView {
+func buildSheet(task *config.Task, topics []config.Topic, user *storage.UserData, recent recentAsks, favorites map[string]bool, nowRef string, now time.Time) sheetView {
 	sv := sheetView{Task: task}
 	related := map[string]*config.Topic{}
 	for i := range topics {
@@ -502,7 +510,7 @@ func buildSheet(task *config.Task, topics []config.Topic, user *storage.UserData
 		}
 	}
 
-	cands := scoreCandidates(task, topics, user, recent)
+	cands := scoreCandidates(task, topics, user, recent, favorites)
 	var toAsk []candidate
 	for _, c := range cands {
 		if c.First {
@@ -542,7 +550,8 @@ func buildSheet(task *config.Task, topics []config.Topic, user *storage.UserData
 // `task`: every candidate question with its feature values, the weights, the
 // score, whether the sheet shows it, and how the values were derived.
 func PrompterScoringHandler(w http.ResponseWriter, r *http.Request) {
-	if teacherSession(w, r) == nil {
+	sessionUser := teacherSession(w, r)
+	if sessionUser == nil {
 		return
 	}
 	dbUser, err := DB.GetUser(mux.Vars(r)["userID"])
@@ -557,7 +566,7 @@ func PrompterScoringHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	weights := scoringWeights()
 	recent := recentQuestions(dbUser.ID, task.ID, time.Now())
-	cands := scoreCandidates(task, AppConfig.Topics, dbUser, recent)
+	cands := scoreCandidates(task, AppConfig.Topics, dbUser, recent, favoriteQuestions(sessionUser.ID))
 	sortByScore(cands)
 
 	type column struct {
@@ -845,6 +854,80 @@ func PrompterCheckChangeHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("action=change_topic_check teacher=%s user=%s index=%d result=%s", sessionUser.ID, userID, index, result)
 	http.Redirect(w, r, prompterUserURL(userID, taskID), http.StatusSeeOther)
+}
+
+// PrompterCheckDeleteHandler deletes an answer recorded by mistake: the
+// `index`-th check of the student, created `at`.
+func PrompterCheckDeleteHandler(w http.ResponseWriter, r *http.Request) {
+	sessionUser := teacherSession(w, r)
+	if sessionUser == nil {
+		return
+	}
+	userID := mux.Vars(r)["userID"]
+	index, err := strconv.Atoi(mux.Vars(r)["index"])
+	if err != nil {
+		http.Error(w, "Bad check index", http.StatusBadRequest)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		return
+	}
+	at, err := time.Parse(time.RFC3339Nano, r.FormValue("at"))
+	if err != nil {
+		http.Error(w, "Bad check time", http.StatusBadRequest)
+		return
+	}
+	deleted, err := DB.DeleteTopicCheck(userID, index, at)
+	if err != nil {
+		log.Printf("action=delete_topic_check teacher=%s user=%s index=%d error=%v", sessionUser.ID, userID, index, err)
+		http.Error(w, "Check not found", http.StatusConflict)
+		return
+	}
+	log.Printf("action=delete_topic_check teacher=%s user=%s index=%d question=%s result=%s by=%s at=%s",
+		sessionUser.ID, userID, index, deleted.Question, deleted.Result, deleted.TeacherID, deleted.CreatedAt.Format(time.RFC3339))
+	http.Redirect(w, r, prompterUserURL(userID, r.FormValue("task")), http.StatusSeeOther)
+}
+
+// favoriteQuestions returns the teacher's favorite question refs.
+func favoriteQuestions(teacherID storage.UserID) map[string]bool {
+	favorites := map[string]bool{}
+	teacher, err := DB.GetUser(teacherID)
+	if err != nil {
+		return favorites
+	}
+	for _, ref := range teacher.FavoriteQuestions {
+		favorites[ref] = true
+	}
+	return favorites
+}
+
+// FavoriteQuestionHandler marks (`on` = 1) or unmarks a catalog `question`
+// as the teacher's favorite and answers with the updated ★ button.
+func FavoriteQuestionHandler(w http.ResponseWriter, r *http.Request) {
+	sessionUser := teacherSession(w, r)
+	if sessionUser == nil {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		return
+	}
+	ref, on := r.FormValue("question"), r.FormValue("on") == "1"
+	if _, _, ok := AppConfig.LookupQuestion(ref); !ok {
+		http.Error(w, "Unknown question", http.StatusBadRequest)
+		return
+	}
+	if err := DB.SetFavoriteQuestion(sessionUser.ID, ref, on); err != nil {
+		log.Printf("action=favorite_question teacher=%s question=%s error=%v", sessionUser.ID, ref, err)
+		http.Error(w, "Failed to save the favorite", http.StatusInternalServerError)
+		return
+	}
+	log.Printf("action=favorite_question teacher=%s question=%s on=%v", sessionUser.ID, ref, on)
+	renderPartial(w, "favorite_button", struct {
+		Ref      string
+		Favorite bool
+	}{ref, on})
 }
 
 func prompterUserURL(userID storage.UserID, taskID string) string {

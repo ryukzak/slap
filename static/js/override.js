@@ -415,6 +415,14 @@ document.addEventListener("DOMContentLoaded", function () {
         htmx.ajax("GET", url, "#prompter");
       }
     };
+    // Opening the own-question row puts the cursor in its text box.
+    document.addEventListener("toggle", function (e) {
+      var d = e.target;
+      if (d.open && d.classList && d.classList.contains("prompter-ask")) {
+        var field = d.querySelector("textarea");
+        if (field) field.focus();
+      }
+    }, true);
     window.addEventListener("pagehide", function () { prompterSend({ type: "bye" }); });
     prompterSend({ type: "hello" });
     return;
