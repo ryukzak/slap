@@ -54,7 +54,6 @@ tasks:
 | `tasks[].visible` | `false` | Students see an excerpt and tags of other students' submissions on a shared lesson page (to spot duplicate topics). |
 | `tasks[].tags` | — | Tags shown on the lesson page for this task. Other tags still work, just only on the task page. |
 | `tasks[].waiting_period_hours` | `24` | Hours after a teacher review before the task can be registered again; `0` disables. |
-| `tasks[].checked_at` | `first_score` | Which scored review dates the task for score rules: `first_score` or `last_score` (when the first score isn't final). |
 | `variants_file` | — | `;`-separated CSV: header `id;<task-id>;...`, rows `<student-id>;<variant>;...`. Path relative to the config; read at startup. |
 | `catalog_file` | — | Teacher-only question catalog for the prompter: categories of topics and questions per task (format: `conf/catalog.yaml`, design: `docs/question-catalog.md`). Path relative to the config; checked at startup. |
 | `report_token` | — | ≥32 chars. Lets scripts fetch `/users/csv` with `Authorization: Bearer <token>`. Exposes all scores — keep it secret. |
@@ -63,7 +62,7 @@ tasks:
 | `token_duration_hours` | `24` | Session lifetime. |
 | `lesson_duration_minutes` | `90` | Event length in the lesson `.ics` file. |
 | `lesson_check_window_before_hours` / `_after_hours` | `1` / `6` | Window around a lesson start in which a task-page check by the lesson's teacher still counts for the lesson. `0`/`0` = only lesson-page checks count. |
-| `score_rules` | — | Bonus/penalty rules (`task_ids`, `condition` with optional `grace_hours`, `effect`, `penalize_unscored`), see `conf/config.yaml`. |
+| `score_rules` | — | Bonus/penalty rules (`task_ids`, `condition`, `effect`, `penalize_unscored`), see `conf/config.yaml`. `condition` may add `grace_hours` and `checked_at` (per task: `first_score` (default) or `last_score`, which scored review dates it). |
 
 Tags: a teacher adds `#tag` / removes `-#tag` in a review text; `#tag` in a student's submission is just text.
 
