@@ -3,8 +3,8 @@
 {{ if eq .ID .SessionUserID }}
 <a class="text-blue-300 hover:text-white" href="/user/{{.ID}}">~</a>
 {{ else }}
-<a class="text-blue-300 hover:text-white whitespace-nowrap"
-   href="/user/{{.ID}}">/@{{.Username}}</a>
+<span class="text-blue-300">/</span>
+<span class="text-blue-300 whitespace-nowrap">{{.ID}}@'{{.Username}}'</span>
 {{ end }}
 {{end}}
 {{ define "header"}}
