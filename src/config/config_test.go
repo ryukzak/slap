@@ -333,7 +333,7 @@ tasks:
     title: "Lab 1"
   - id: "lab4"
     title: "Lab 4"
-    checked_at_last_score: true
+    checked_at: last_score
 score_rules:
   - name: "Lab 1 late"
     task_ids: ["lab1"]
@@ -352,9 +352,34 @@ score_rules:
 	if rule.Condition.GraceHours != 24 || !rule.PenalizeUnscored {
 		t.Errorf("grace_hours = %d, penalize_unscored = %v; want 24, true", rule.Condition.GraceHours, rule.PenalizeUnscored)
 	}
-	if cfg.GetTask("lab1").CheckedAtLastScore || !cfg.GetTask("lab4").CheckedAtLastScore {
-		t.Errorf("checked_at_last_score: lab1 = %v, lab4 = %v; want false, true",
-			cfg.GetTask("lab1").CheckedAtLastScore, cfg.GetTask("lab4").CheckedAtLastScore)
+	if got := cfg.GetTask("lab1").CheckedAt; got != CheckedAtFirstScore {
+		t.Errorf("lab1 checked_at = %q, want %q (default)", got, CheckedAtFirstScore)
+	}
+	if got := cfg.GetTask("lab4").CheckedAt; got != CheckedAtLastScore {
+		t.Errorf("lab4 checked_at = %q, want %q", got, CheckedAtLastScore)
+	}
+}
+
+func TestLoadConfig_CheckedAtRejected(t *testing.T) {
+	tests := []struct {
+		name, option, wantErr string
+	}{
+		{"unknown value", "checked_at: best_score", `checked_at must be first_score or last_score`},
+		{"old key", "checked_at_last_score: true", "checked_at_last_score is replaced by checked_at: last_score"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := writeTempConfig(t, `
+tasks:
+  - id: "lab4"
+    title: "Lab 4"
+    `+tt.option+`
+`)
+			_, err := LoadConfig(path)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("LoadConfig error = %v, want containing %q", err, tt.wantErr)
+			}
+		})
 	}
 }
 

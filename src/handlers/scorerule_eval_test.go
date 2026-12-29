@@ -34,7 +34,7 @@ func TestCheckedInfo(t *testing.T) {
 	t1 := t0.Add(24 * time.Hour)
 	t2 := t1.Add(24 * time.Hour)
 	t3 := t2.Add(24 * time.Hour)
-	lastScore := &config.Task{CheckedAtLastScore: true}
+	lastScore := &config.Task{CheckedAt: config.CheckedAtLastScore}
 
 	tests := []struct {
 		name      string
@@ -105,7 +105,7 @@ func TestCheckedInfo(t *testing.T) {
 			wantState: "first score",
 		},
 		{
-			name: "checked_at_last_score uses the latest scored review",
+			name: "checked_at: last_score uses the latest scored review",
 			records: []storage.TaskRecord{
 				recAt(storage.ReviewedRecord, "teacher", "s", "answer the questions", t3, t2),
 				recAt(storage.ReviewedRecord, "teacher", "s", "30", t3, t2),

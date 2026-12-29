@@ -17,7 +17,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 3. **Variant**: if `variants_file` assigns one, the task page shows `// variant` (right under `// description`) to the student and teachers; the lesson page shows it in the student's queue-row details. No variant → nothing shown.
 4. **Profile `// your tasks`** shows per task: score, number of real teacher reviews (by someone other than the student), and an activity timeline — one dot per record, colored by type. Hover shows time, action, author, and an excerpt for submits only (never review text). One scale is shown above the list: the student's own activity range, or `course_start`–`course_end` for every student when set. A Queued task also shows its lesson (linked) and the queue position ("#N of M in queue").
 5. **Profile `// lessons`** marks the lessons the student has tasks queued for: `[queued: <task titles>]`.
-6. **Profile `// score rules`** shows each rule: its tasks (`· last score` marks a `checked_at_last_score` task), condition (dates, `grace Nh`, `unscored penalized`), status and effect. Statuses: `active` (can still change), `no score yet` (would apply, but no task of the rule is scored yet), `applied`, `not applied`. `[debug]` shows the reasoning.
+6. **Profile `// score rules`** shows each rule: its tasks (`· last score` marks a `checked_at: last_score` task), condition (dates, `grace Nh`, `unscored penalized`), status and effect. Statuses: `active` (can still change), `no score yet` (would apply, but no task of the rule is scored yet), `applied`, `not applied`. `[debug]` shows the reasoning.
 
 ## Teacher: check a task outside a lesson
 

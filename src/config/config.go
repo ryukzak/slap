@@ -160,11 +160,21 @@ type Task struct {
 	// exists and shows on the task page — it just isn't surfaced on the
 	// lesson page until added here. See IsAllowedTag.
 	Tags []string `yaml:"tags,omitempty"`
-	// CheckedAtLastScore makes score rules date this task by its latest scored
-	// teacher review instead of its first one, for a task whose first score
-	// is not final (e.g. raised after the student answers questions).
-	CheckedAtLastScore bool `yaml:"checked_at_last_score,omitempty"`
+	// CheckedAt picks the scored teacher review whose submission dates this
+	// task for score rules: CheckedAtFirstScore (default) or
+	// CheckedAtLastScore, for a task whose first score is not final (e.g.
+	// raised after the student answers questions).
+	CheckedAt string `yaml:"checked_at,omitempty"`
+	// OldCheckedAtLastScore only catches the replaced checked_at_last_score
+	// key, which would otherwise be ignored without a word.
+	OldCheckedAtLastScore *bool `yaml:"checked_at_last_score,omitempty"`
 }
+
+// Task.CheckedAt values.
+const (
+	CheckedAtFirstScore = "first_score"
+	CheckedAtLastScore  = "last_score"
+)
 
 // Teacher is a user with the teacher role. Tasks is a white list of tasks
 // they check; empty means every task.
@@ -271,6 +281,16 @@ func LoadConfig(filePath string) (*Config, error) {
 		}
 		if task.WaitingPeriodHours != nil && *task.WaitingPeriodHours < 0 {
 			return nil, fmt.Errorf("task %s has a negative waiting_period_hours (use 0 to disable)", task.ID)
+		}
+		if task.OldCheckedAtLastScore != nil {
+			return nil, fmt.Errorf("task %s: checked_at_last_score is replaced by checked_at: last_score", task.ID)
+		}
+		switch task.CheckedAt {
+		case "":
+			config.Tasks[i].CheckedAt = CheckedAtFirstScore
+		case CheckedAtFirstScore, CheckedAtLastScore:
+		default:
+			return nil, fmt.Errorf("task %s: checked_at must be first_score or last_score, got %q", task.ID, task.CheckedAt)
 		}
 	}
 

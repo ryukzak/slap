@@ -45,7 +45,7 @@ type User struct {
 	ScoreRules               []ScoreRuleWithStatus
 	TotalEffect              int
 	TaskTitles               map[storage.TaskID]string
-	// LastScoreTasks marks tasks with checked_at_last_score.
+	// LastScoreTasks marks tasks with checked_at: last_score.
 	LastScoreTasks map[storage.TaskID]bool
 	Notes          []storage.UserNote
 	// CheckedTasks lists the reviews left by this profile's teacher, newest

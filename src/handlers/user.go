@@ -480,7 +480,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	lastScoreTasks := make(map[storage.TaskID]bool)
 	for _, task := range AppConfig.Tasks {
 		taskTitles[task.ID] = task.Title
-		lastScoreTasks[task.ID] = task.CheckedAtLastScore
+		lastScoreTasks[task.ID] = task.CheckedAt == config.CheckedAtLastScore
 	}
 
 	var checkedTasks []CheckedTaskEntry

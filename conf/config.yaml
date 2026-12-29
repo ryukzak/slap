@@ -52,9 +52,9 @@ tasks:
       - "approve"
     # Score rules date a task by the student's submission that got its first
     # scored teacher review (reviews without a leading score don't count).
-    # Set this to use the latest scored review instead, e.g. when the first
-    # score is raised after the student answers questions.
-    # checked_at_last_score: true
+    # checked_at: last_score uses the latest scored review instead, e.g. when
+    # the first score is raised after the student answers questions.
+    # checked_at: first_score
     description: |
       # Basic Data Structures
 

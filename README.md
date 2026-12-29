@@ -54,7 +54,7 @@ tasks:
 | `tasks[].visible` | `false` | Students see an excerpt and tags of other students' submissions on a shared lesson page (to spot duplicate topics). |
 | `tasks[].tags` | — | Tags shown on the lesson page for this task. Other tags still work, just only on the task page. |
 | `tasks[].waiting_period_hours` | `24` | Hours after a teacher review before the task can be registered again; `0` disables. |
-| `tasks[].checked_at_last_score` | `false` | Score rules date the task by its latest score, not its first. |
+| `tasks[].checked_at` | `first_score` | Which scored review dates the task for score rules: `first_score` or `last_score` (when the first score isn't final). |
 | `variants_file` | — | `;`-separated CSV: header `id;<task-id>;...`, rows `<student-id>;<variant>;...`. Path relative to the config; read at startup. |
 | `catalog_file` | — | Teacher-only question catalog for the prompter: categories of topics and questions per task (format: `conf/catalog.yaml`, design: `docs/question-catalog.md`). Path relative to the config; checked at startup. |
 | `report_token` | — | ≥32 chars. Lets scripts fetch `/users/csv` with `Authorization: Bearer <token>`. Exposes all scores — keep it secret. |

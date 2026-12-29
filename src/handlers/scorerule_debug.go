@@ -127,7 +127,7 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 	fmt.Fprintf(&b, "score-rule debug for @%s (id %s)\n", resp.Username, resp.UserID)
 	fmt.Fprintf(&b, "now: %s  (timezone: %s)\n", fmtDebugTime(&resp.Now), resp.Timezone)
 	fmt.Fprintf(&b, "checked time = student's submission time of the work that got the task's\n")
-	fmt.Fprintf(&b, "               first score (latest score with checked_at_last_score, and\n")
+	fmt.Fprintf(&b, "               first score (latest score with checked_at: last_score, and\n")
 	fmt.Fprintf(&b, "               for a checked_after_task rule's own tasks);\n")
 	fmt.Fprintf(&b, "               reviews without a score don't count\n")
 	b.WriteString(strings.Repeat("=", 72) + "\n\n")

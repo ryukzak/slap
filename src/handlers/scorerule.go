@@ -32,12 +32,12 @@ func taskStatusLabel(s storage.TaskRecordType) string {
 // request) does not count. The time is the student's submission time
 // (SubmitAt) of the scored work, not the review time (CreatedAt), so a late
 // review of on-time work still counts as on time. The first scored review
-// dates the task, unless last is set or the task sets checked_at_last_score.
+// dates the task, unless last is set or the task sets checked_at: last_score.
 func checkedInfo(records []storage.TaskRecord, task *config.Task, last bool) (*time.Time, string) {
 	if len(records) == 0 {
 		return nil, "not submitted"
 	}
-	lastScore := last || (task != nil && task.CheckedAtLastScore)
+	lastScore := last || (task != nil && task.CheckedAt == config.CheckedAtLastScore)
 
 	var at *time.Time
 	for i := range records { // newest-first
