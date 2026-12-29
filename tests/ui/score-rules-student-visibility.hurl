@@ -29,3 +29,7 @@ HTTP 200
 body contains "// score rules"
 body contains "Bonus/Penalty"
 body contains "total effect:"
+body contains "grace"
+body contains "penalized"
+# No score yet on a rule's tasks: the rule waits, labelled as such (not "active")
+body contains "no score yet"

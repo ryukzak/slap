@@ -166,24 +166,24 @@ func TestEvaluateForStudent(t *testing.T) {
 		{
 			// The student hasn't scored the rule's task yet, so the penalty
 			// waits until they do.
-			name: "after_task: unchecked while a reference is checked -> active",
+			name: "after_task: unchecked while a reference is checked -> unscored",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
 				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v", "w"}}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{"v": tp(beforeD)},
 			wantApply:  false,
 			wantActive: true,
-			wantStatus: "active",
+			wantStatus: "unscored",
 		},
 		{
-			name: "min_checked_before: nothing scored and deadline passed -> active",
+			name: "min_checked_before: nothing scored and deadline passed -> unscored",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"a", "b"}, Effect: -2,
 				Condition: config.Condition{MinCheckedBefore: 1, CheckedBefore: &d}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{},
 			wantApply:  false,
 			wantActive: true,
-			wantStatus: "active",
+			wantStatus: "unscored",
 		},
 		{
 			name: "min_checked_before: nothing scored, penalize_unscored -> applied",

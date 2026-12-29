@@ -57,9 +57,12 @@ func checkedInfo(records []storage.TaskRecord, task *config.Task, last bool) (*t
 }
 
 type Evaluation struct {
-	Rule        config.ScoreRule
-	Applies     bool
-	IsActive    bool
+	Rule     config.ScoreRule
+	Applies  bool
+	IsActive bool
+	// Unscored: the rule would apply, but no task of it is scored yet, so it
+	// waits (IsActive) until one is.
+	Unscored    bool
 	CountBefore int
 	// Debug captures the per-task and per-rule details of this evaluation so
 	// the score-rules debug endpoint can show why a rule did or did not apply.
@@ -243,7 +246,7 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 	// No score on any of the rule's tasks: the student hasn't taken part in
 	// them yet, so the rule waits instead of applying.
 	if eval.Applies && !rule.PenalizeUnscored && !slices.ContainsFunc(tasks, func(tc TaskCheckDebug) bool { return tc.CheckedAt != nil }) {
-		eval.Applies, eval.IsActive = false, true
+		eval.Applies, eval.IsActive, eval.Unscored = false, true, true
 		dbg.Unscored = true
 	}
 
@@ -264,10 +267,13 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 	return eval, nil
 }
 
-// Status returns "applied", "active", or "not_applied"
+// Status returns "applied", "unscored", "active", or "not_applied"
 func (e Evaluation) Status() string {
 	if e.Applies {
 		return "applied"
+	}
+	if e.Unscored {
+		return "unscored"
 	}
 	if e.IsActive {
 		return "active"

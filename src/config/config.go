@@ -122,7 +122,7 @@ type ScoreRule struct {
 	Effect    int              `yaml:"effect"`
 	// PenalizeUnscored applies the rule even to a student who has no score on
 	// any of its tasks. By default such a student hasn't taken part in the
-	// tasks yet, and the rule waits (active) instead of applying.
+	// tasks yet, and the rule waits (no score yet) instead of applying.
 	PenalizeUnscored bool `yaml:"penalize_unscored,omitempty"`
 }
 

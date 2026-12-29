@@ -22,7 +22,7 @@ const stallThreshold = 4 // lessons skipped before marking as stalled
 
 type ScoreRuleWithStatus struct {
 	config.ScoreRule
-	Status      string // "active", "applied", "not_applied"
+	Status      string // "active", "unscored", "applied", "not_applied"
 	StatusColor string // "yellow", "red", "green", "gray"
 	EffectColor string // "yellow", "red", "green", "gray"
 }
@@ -477,8 +477,10 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 
 	taskTitles := make(map[storage.TaskID]string)
+	lastScoreTasks := make(map[storage.TaskID]bool)
 	for _, task := range AppConfig.Tasks {
 		taskTitles[task.ID] = task.Title
+		lastScoreTasks[task.ID] = task.CheckedAtLastScore
 	}
 
 	var checkedTasks []CheckedTaskEntry
@@ -521,6 +523,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		ScoreRules:               rulesWithStatus,
 		TotalEffect:              totalEffect,
 		TaskTitles:               taskTitles,
+		LastScoreTasks:           lastScoreTasks,
 		Notes:                    dbUser.Notes,
 		CheckedTasks:             checkedTasks,
 		CheckedTask:              checkedTask,
