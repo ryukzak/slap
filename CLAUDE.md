@@ -48,12 +48,21 @@ Inside `<section>` content, use a `<div>` with `text-xs text-gray-500 mb-2` and 
 
 ### Page Header Prompt
 
-The top bar is a shell prompt `username@slap-name:~/page$` on the left (`#` for teachers), nav links on the right. A second line shows roles, version, uptime and `[github]`.
+The top bar is a shell prompt `username@slap-name:~/page$` on the left (`#` for teachers), nav links on the right. A second line, on the right, shows roles, version, uptime and `[github]`.
 
-- `{{define "header"}}` — adds path segments, one `<span class="text-blue-300">/segment</span>` each (e.g. `/students`, `/student:&nbsp;bob` + `/task:&nbsp;title`)
+The path says whose page it is:
+
+- `~` — the viewer's own page (`~/settings`, `~/task1`); their dashboard is just `~`
+- `~<id>` — someone else's page (a student, the teacher of a lesson), with their name in grey at the end: `<span class="text-gray-500 pl-2 whitespace-nowrap">name</span>`
+- `/x` — a shared page (`/students`, `/tags/<tag>`, `/submissions/<task-id>`)
+
+Pieces are ids, not titles: a title or a full date goes in a `title` tooltip (`/task1`, `/2099-12-31_17:00`). Every piece but the last links to its page (when the viewer may open it); the last is the current page, plain text.
+
+- `{{define "home"}}` — where the path starts: `~`, `~<id>`, or a shared page's first piece. Defaults to `~`; an empty define does not override it
+- `{{define "header"}}` — adds path pieces, one `<span class="text-blue-300">/piece</span>` each
 - `{{define "footer_nav"}}` — adds nav links (`[back]`, `[logout]`, `[delete]`), no `·` separators
 
-All nav links use ghost button style. No IDs or raw data in the header.
+All nav links use ghost button style.
 
 ## Fixing UI Bugs
 

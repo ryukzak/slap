@@ -1,14 +1,11 @@
-{{ define "title"}}User Profile{{ end }}
+{{ define "title"}}{{.Username}}{{ end }}
 {{ define "home"}}
 {{ if eq .ID .SessionUserID }}
-<a class="text-blue-300 hover:text-white" href="/user/{{.ID}}">~</a>
+<span class="text-blue-300">~</span>
 {{ else }}
-<span class="text-blue-300">/</span>
-<span class="text-blue-300 whitespace-nowrap">{{.ID}}@'{{.Username}}'</span>
+<span class="text-blue-300 whitespace-nowrap">~{{.ID}}</span>
+<span class="text-gray-500 pl-2 whitespace-nowrap">{{.Username}}</span>
 {{ end }}
-{{end}}
-{{ define "header"}}
-{{ if eq .ID .SessionUserID }}<span class="text-blue-300">/dashboard</span>{{ end }}
 {{end}}
 {{define "footer_nav"}}
 {{ if and .SessionIsTeacher (ne .ID .SessionUserID) }}

@@ -119,7 +119,7 @@ Cookie: user_data={{teacher_token}}
 
 HTTP 200
 [Asserts]
-body contains "/task:&nbsp;Lab 1"
+body matches "<span class=\"text-blue-300\"\\s+title=\"Lab 1\">/task1</span>"
 body contains "href=\"?task=task1&amp;variant=-\">no variant</a>"
 # 900002 is the only student with variant 3 for task1: scored of students is 1/1
 body matches "href=\"\\?task=task1&amp;variant=3\">3</a>\\s*<span class=\"submissions-count text-gray-500\">1/1</span>"

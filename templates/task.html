@@ -1,17 +1,19 @@
-{{ define "title"}}{{.Title}} - Task Details{{ end }}
+{{ define "title"}}{{.StudentName}} · {{.Title}}{{ end }}
 {{ define "home"}}
 {{ if eq .StudentID .SessionUserID }}
 <a class="text-blue-300 hover:text-white" href="/user/{{.StudentID}}">~</a>
 {{ else }}
-<span class="text-blue-300">/</span>
 <a class="text-blue-300 hover:text-white whitespace-nowrap"
-   href="/user/{{.StudentID}}">{{.StudentID}}@'{{.StudentName}}'</a>
+   href="/user/{{.StudentID}}">~{{.StudentID}}</a>
 {{ end }}
 {{ end }}
 {{ define "header"}}
-<span class="text-blue-300">/{{.ID}}</span>
+<span class="text-blue-300" title="{{.Title}}">/{{.ID}}</span>
 {{ if .Score }}
 <span class="text-gray-300">&nbsp;(score:&nbsp;{{.Score}})</span>
+{{ end }}
+{{ if ne .StudentID .SessionUserID }}
+<span class="text-gray-500 pl-2 whitespace-nowrap">{{.StudentName}}</span>
 {{ end }}
 {{ end }}
 {{ define "content"}}

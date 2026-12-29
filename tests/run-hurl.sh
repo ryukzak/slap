@@ -282,7 +282,7 @@ run_test tests/ui/header-nav.hurl \
     --variable "student_id=${TIMESTAMP}60" \
     --variable "teacher_id=$TEACHER_ID"
 
-run_test tests/ui/header-student-id-name.hurl \
+run_test tests/ui/header-paths.hurl \
     --variable "student_id=${TIMESTAMP}70" \
     --variable "teacher_id=$TEACHER_ID"
 

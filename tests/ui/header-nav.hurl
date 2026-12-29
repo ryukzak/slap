@@ -4,8 +4,8 @@
 #   teachers: [dashboard] [students] [teachers] [questions] [submissions] [teachers' room] [tags] [settings] [logout]
 #   students: [dashboard] [tags] [settings] [logout]
 # Page actions ([delete], [reset password], [back]) come before it. In the
-# prompt, `~` links to the user's dashboard and `/@name` to that profile
-# (when the viewer may open it).
+# prompt, `~` links to the user's dashboard and `~<id>` to that profile
+# (when the viewer may open it); see header-paths.hurl.
 #
 # Prerequisites: server running with default config (teachers: [{id: "123"}]).
 # Run: hurl --test \
@@ -109,15 +109,15 @@ body not contains "[questions]"
 body not contains "[submissions]"
 body not contains "[teachers' room]"
 
-# The student's own dashboard: `~` links home
+# The student's own dashboard: `~` is the current page, plain text
 GET {{base_url}}/user/{{student_id}}
 Cookie: user_data={{student_token}}
 
 HTTP 200
 [Asserts]
-body matches "<a class=\"text-blue-300 hover:text-white\"\\s+href=\"/user/{{student_id}}\">~</a>"
+body contains "<span class=\"text-blue-300\">~</span>"
 
-# On a teacher's lesson the student sees `/@teacher` as plain text: students
+# On a teacher's lesson the student sees `~<teacher-id>` as plain text: students
 # cannot open teacher profiles
 GET {{base_url}}/lesson/{{lesson_id}}
 Cookie: user_data={{student_token}}
