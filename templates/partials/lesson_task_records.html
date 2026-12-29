@@ -47,9 +47,17 @@
       {{$record.TaskTitle}}
       {{ range $record.Tags }}#{{.Name}} {{ end }}
     </div>
-    <div class="text-xs text-gray-400 flex-shrink-0 sm:ml-4 pl-1 sm:pl-0">
+    {{ if eq (printf "%s" $.SortMode) "register-ord" }}
+    <div class="lesson-record-date text-xs text-gray-400 flex-shrink-0 sm:ml-4 pl-1 sm:pl-0"
+         title="registered">
+      {{ formatDateTime $record.CreatedAt }}
+    </div>
+  {{ else }}
+    <div class="lesson-record-date text-xs text-gray-400 flex-shrink-0 sm:ml-4 pl-1 sm:pl-0"
+         title="submitted">
     {{ if not $record.SubmitAt.IsZero }}{{ formatDateTime $record.SubmitAt }}{{ else }}{{ formatDateTime $record.CreatedAt }}{{ end }}
     </div>
+    {{ end }}
   </summary>
   <div class="px-4 pb-4 pt-2">
     {{ if and $.SessionIsTeacher $record.Notes }}
@@ -122,9 +130,9 @@
       {{ markdown $record.Content }}
     </div>
     <div class="text-xs text-gray-500 mt-2">
-    submitted: {{ if $record.CreatedAt.IsZero }}-{{ else }}{{ formatDateTime $record.CreatedAt }}{{ end }}
+    submitted: {{ if $record.SubmitAt.IsZero }}-{{ else }}{{ formatDateTime $record.SubmitAt }}{{ end }}
       <br />
-    registered: {{ if $record.SubmitAt.IsZero }}-{{ else }}{{ formatDateTime $record.SubmitAt }}{{ end }}
+    registered: {{ if $record.CreatedAt.IsZero }}-{{ else }}{{ formatDateTime $record.CreatedAt }}{{ end }}
       {{ if $record.Variant }}
       <br />
       variant: <span class="lesson-record-variant text-gray-300">{{$record.Variant}}</span>
