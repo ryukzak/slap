@@ -314,7 +314,7 @@ func main() {
 
 	// Start server
 	fmt.Printf("Server started at http://localhost:%s (version: %s)\n", *port, version)
-	// SameSite=Strict cookies still ride along on requests from sibling
+	// SameSite=Lax cookies still ride along on requests from sibling
 	// subdomains, so reject cross-origin browser writes outright.
 	csrf := http.NewCrossOriginProtection()
 	log.Fatal(http.ListenAndServe(":"+*port, securityHeaders(limitRequestBody(csrf.Handler(r)))))
