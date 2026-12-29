@@ -67,6 +67,13 @@ func TestExtractScore(t *testing.T) {
 		{"  -3", "-3"},
 		{"- not a score", ""},
 		{"good job", ""},
+		{"10", "10"},
+		{"8\nGood work", "8"},
+		{"11\r\nover time", "11"},
+		{"1. Move data\n2. Explain the cache", ""},
+		{"1) fix the stack 2) add tests", ""},
+		{"0x00 + magic numbers", ""},
+		{"10/15", ""},
 	}
 	for _, tt := range tests {
 		if got := ExtractScore(tt.in); got != tt.want {
@@ -77,6 +84,15 @@ func TestExtractScore(t *testing.T) {
 
 func TestBoldScoreNegative(t *testing.T) {
 	if got, want := BoldScore("-1 late"), "<strong>-1</strong> late"; got != want {
+		t.Errorf("BoldScore = %q, want %q", got, want)
+	}
+}
+
+func TestBoldScoreNumberedList(t *testing.T) {
+	if got, want := BoldScore("1. fix it"), "1. fix it"; got != want {
+		t.Errorf("BoldScore = %q, want %q", got, want)
+	}
+	if got, want := BoldScore("10"), "<strong>10</strong>"; got != want {
 		t.Errorf("BoldScore = %q, want %q", got, want)
 	}
 }

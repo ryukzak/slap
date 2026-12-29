@@ -306,6 +306,14 @@ run_test tests/ui/submissions-page.hurl \
     --variable "student_id=${TIMESTAMP}66" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/session-cookie-cross-site-link.hurl \
+    --variable "student_id=${TIMESTAMP}67" \
+    --variable "teacher_id=$TEACHER_ID"
+
+run_test tests/ui/review-numbered-list-not-score.hurl \
+    --variable "student_id=${TIMESTAMP}68" \
+    --variable "teacher_id=$TEACHER_ID"
+
 # Stop server
 kill "$SERVER_PID" 2>/dev/null
 rm -f "$TEST_DB"

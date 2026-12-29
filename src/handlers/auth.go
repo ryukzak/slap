@@ -28,6 +28,8 @@ var SecureCookies bool
 
 // setAuthCookie sets the session cookie to live exactly as long as the JWT
 // it carries, so a cookie never outlives (or expires before) its token.
+// SameSite=Lax, not Strict: a link from another site (e.g. GitHub) must open
+// the page signed in.
 func setAuthCookie(w http.ResponseWriter, tokenString string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "user_data",
@@ -36,7 +38,7 @@ func setAuthCookie(w http.ResponseWriter, tokenString string) {
 		MaxAge:   int(JwtAuth.TokenDuration.Seconds()),
 		HttpOnly: true,
 		Secure:   SecureCookies,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	})
 }
 
@@ -327,7 +329,7 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		Secure:   SecureCookies,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -356,7 +358,7 @@ func invalidateCookie(w http.ResponseWriter) {
 		Expires:  time.Now().Add(-1 * time.Hour),
 		HttpOnly: true,
 		Secure:   SecureCookies,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	})
 
 	http.Error(w, "Invalid or expired token", http.StatusUnauthorized)

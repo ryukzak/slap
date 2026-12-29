@@ -85,7 +85,7 @@ Cookie: user_data={{student_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.rules[6].after_tasks[0].state" == "first score"
-jsonpath "$.rules[6].status" == "active"
+jsonpath "$.rules[6].status" == "unscored"
 jsonpath "$.rules[6].unscored" == true
 jsonpath "$.rules[6].applied_effect" == 0
 

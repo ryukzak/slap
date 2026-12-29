@@ -194,6 +194,7 @@
     </thead>
     <tbody>
       {{ range .ScoreRules }}
+      {{ $rule := . }}
       {{ $isAfter := .Condition.CheckedAfter }}
       {{ $isBefore := .Condition.CheckedBefore }}
       {{ $isMin := gt .Condition.MinCheckedBefore 0 }}
@@ -206,7 +207,8 @@
           <div class="flex flex-col space-y-1">
             {{ range .TaskIDs }}
             {{ $title := index $.TaskTitles . }}
-            <span class="text-xs">{{ if $title }}{{ $title }}{{ else }}{{ . }}{{ end }}</span>
+          <span class="text-xs">{{ if $title }}{{ $title }}{{ else }}{{ . }}{{ end }}
+            <span class="text-gray-500">· {{ if eq (index $rule.Condition.CheckedAt .) "last_score" }}last score{{ else }}first score{{ end }}</span></span>
             {{ end }}
           </div>
         </td>
@@ -245,7 +247,8 @@
             <div class="flex flex-col space-y-1">
               {{ range .Condition.CheckedAfterTask }}
               {{ $title := index $.TaskTitles . }}
-              <span>{{ if $title }}{{ $title }}{{ else }}{{ . }}{{ end }}</span>
+            <span>{{ if $title }}{{ $title }}{{ else }}{{ . }}{{ end }}
+              <span class="text-gray-500">· {{ if eq (index $rule.Condition.CheckedAt .) "last_score" }}last score{{ else }}first score{{ end }}</span></span>
               {{ end }}
             </div>
           </div>
@@ -260,11 +263,18 @@
             <span>{{ .Condition.GraceHours }}h</span>
           </div>
           {{ end }}
+          {{ if .PenalizeUnscored }}
+          <div class="grid grid-cols-[65px_1fr] gap-x-4 gap-y-1 mt-1">
+            <span class="text-blue-400">unscored</span>
+            <span>penalized</span>
+          </div>
+          {{ end }}
         </td>
         <td class="py-2 px-3 text-center">
           <span class="score-rule-status score-rule-status-{{ .Status }} score-rule-status-{{ .StatusColor }}">
             {{ if eq .Status "applied" }}applied
             {{ else if eq .Status "not_applied" }}not applied
+            {{ else if eq .Status "unscored" }}no score yet
           {{ else }}active{{ end }}
           </span>
         </td>

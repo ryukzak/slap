@@ -8,6 +8,7 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 - **Teachers**: an ID listed in `teachers` also gets the teacher role. A teacher is also a student. Roles are re-evaluated from config on every sign-in.
 - **Sign in** (and sign up) returns to the page the user came from via `?next=` (the public lesson preview, an "authentication required" page), else leads to the user's dashboard; only local paths are followed. A teacher's dashboard also manages lessons.
 - Changing or resetting a password signs out every other session.
+- A link to a SLAP page from another site (e.g. GitHub) opens it signed in.
 
 ## Student: tasks
 
@@ -16,11 +17,12 @@ Statuses used below: `submit` (Pending), `register` (Queued), `review` (teacher 
 3. **Variant**: if `variants_file` assigns one, the task page shows `// variant` (right under `// description`) to the student and teachers; the lesson page shows it in the student's queue-row details. No variant → nothing shown.
 4. **Profile `// your tasks`** shows per task: score, number of real teacher reviews (by someone other than the student), and an activity timeline — one dot per record, colored by type. Hover shows time, action, author, and an excerpt for submits only (never review text). One scale is shown above the list: the student's own activity range, or `course_start`–`course_end` for every student when set. A Queued task also shows its lesson (linked) and the queue position ("#N of M in queue").
 5. **Profile `// lessons`** marks the lessons the student has tasks queued for: `[queued: <task titles>]`.
+6. **Profile `// score rules`** shows each rule: its tasks and listed tasks, each with how the rule dates it (`· first score`, or `· last score` with `checked_at: last_score`), condition (dates, `grace Nh`, `unscored penalized`), status and effect. Statuses: `active` (can still change), `no score yet` (would apply, but no task of the rule is scored yet), `applied`, `not applied`. `[debug]` shows the reasoning.
 
 ## Teacher: check a task outside a lesson
 
 1. Open a student's task page, read the history, write a review → `review` record.
-2. A review starting with a number sets the task score. Multiple reviews are shown joined by a separator.
+2. A review starting with a number followed by a space, a line break or the end of the text sets the task score (`8 good`, `-1`); a numbered list (`1. fix`, `1) fix`) or `0x00` does not. Multiple reviews are shown joined by a separator.
 3. If the student's latest record was `register`, it becomes reviewed.
 4. If the task isn't in the teacher's `teachers[].tasks`, the review form is hidden and reviews are rejected; students can't register the task to that teacher's lessons. The list is shown in `// checks tasks` on the teacher's profile.
 

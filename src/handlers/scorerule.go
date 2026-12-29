@@ -32,12 +32,11 @@ func taskStatusLabel(s storage.TaskRecordType) string {
 // request) does not count. The time is the student's submission time
 // (SubmitAt) of the scored work, not the review time (CreatedAt), so a late
 // review of on-time work still counts as on time. The first scored review
-// dates the task, unless last is set or the task sets checked_at_last_score.
-func checkedInfo(records []storage.TaskRecord, task *config.Task, last bool) (*time.Time, string) {
+// dates the task, unless last is set (a rule's checked_at: last_score).
+func checkedInfo(records []storage.TaskRecord, last bool) (*time.Time, string) {
 	if len(records) == 0 {
 		return nil, "not submitted"
 	}
-	lastScore := last || (task != nil && task.CheckedAtLastScore)
 
 	var at *time.Time
 	for i := range records { // newest-first
@@ -46,7 +45,7 @@ func checkedInfo(records []storage.TaskRecord, task *config.Task, last bool) (*t
 			continue
 		}
 		at = &r.SubmitAt
-		if lastScore {
+		if last {
 			return at, "last score"
 		}
 	}
@@ -57,9 +56,12 @@ func checkedInfo(records []storage.TaskRecord, task *config.Task, last bool) (*t
 }
 
 type Evaluation struct {
-	Rule        config.ScoreRule
-	Applies     bool
-	IsActive    bool
+	Rule     config.ScoreRule
+	Applies  bool
+	IsActive bool
+	// Unscored: the rule would apply, but no task of it is scored yet, so it
+	// waits (IsActive) until one is.
+	Unscored    bool
 	CountBefore int
 	// Debug captures the per-task and per-rule details of this evaluation so
 	// the score-rules debug endpoint can show why a rule did or did not apply.
@@ -80,22 +82,23 @@ type TaskCheckDebug struct {
 
 // EvaluationDebug is a self-describing trace of a single rule evaluation.
 type EvaluationDebug struct {
-	Rule          string           `json:"rule"`
-	ConditionKind string           `json:"condition_kind"` // min_checked_before | after | before | interval | after_task | none
-	Now           time.Time        `json:"now"`
-	CheckedAfter  *time.Time       `json:"checked_after,omitempty"`  // grace included
-	CheckedBefore *time.Time       `json:"checked_before,omitempty"` // grace included
-	GraceHours    int              `json:"grace_hours,omitempty"`
-	MinRequired   int              `json:"min_required,omitempty"`
-	Tasks         []TaskCheckDebug `json:"tasks"`
-	AfterTasks    []TaskCheckDebug `json:"after_tasks,omitempty"` // checked_after_task references
-	Count         int              `json:"count"`                 // number of tasks that passed the per-task predicate
-	IsActive      bool             `json:"is_active"`
-	Unscored      bool             `json:"unscored,omitempty"` // would apply, but no task is scored yet
-	Applies       bool             `json:"applies"`
-	Status        string           `json:"status"`
-	Effect        int              `json:"effect"`         // the rule's configured effect
-	AppliedEffect int              `json:"applied_effect"` // effect actually contributed (0 unless Applies)
+	Rule          string                    `json:"rule"`
+	ConditionKind string                    `json:"condition_kind"` // min_checked_before | after | before | interval | after_task | none
+	Now           time.Time                 `json:"now"`
+	CheckedAfter  *time.Time                `json:"checked_after,omitempty"`  // grace included
+	CheckedBefore *time.Time                `json:"checked_before,omitempty"` // grace included
+	GraceHours    int                       `json:"grace_hours,omitempty"`
+	CheckedAt     map[storage.TaskID]string `json:"checked_at,omitempty"` // per task: first_score (default) | last_score
+	MinRequired   int                       `json:"min_required,omitempty"`
+	Tasks         []TaskCheckDebug          `json:"tasks"`
+	AfterTasks    []TaskCheckDebug          `json:"after_tasks,omitempty"` // checked_after_task references
+	Count         int                       `json:"count"`                 // number of tasks that passed the per-task predicate
+	IsActive      bool                      `json:"is_active"`
+	Unscored      bool                      `json:"unscored,omitempty"` // would apply, but no task is scored yet
+	Applies       bool                      `json:"applies"`
+	Status        string                    `json:"status"`
+	Effect        int                       `json:"effect"`         // the rule's configured effect
+	AppliedEffect int                       `json:"applied_effect"` // effect actually contributed (0 unless Applies)
 }
 
 type Evaluator struct {
@@ -168,17 +171,18 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 		CheckedAfter:  after,
 		CheckedBefore: before,
 		GraceHours:    c.GraceHours,
+		CheckedAt:     c.CheckedAt,
 		MinRequired:   c.MinCheckedBefore,
 		Effect:        rule.Effect,
 	}
 
-	// Collect checked times in rule order so the debug trace is stable. In a
-	// checked_after_task rule the rule's own tasks must be finished (last
-	// score) before any reference task gets its first score.
-	ownLast := len(c.CheckedAfterTask) > 0
+	// Collect checked times in rule order so the debug trace is stable. Each
+	// task is dated by its first score unless the rule's checked_at says
+	// last_score for it.
+	last := func(taskID storage.TaskID) bool { return c.CheckedAt[taskID] == config.CheckedAtLastScore }
 	tasks := make([]TaskCheckDebug, 0, len(rule.TaskIDs))
 	for _, taskID := range rule.TaskIDs {
-		t, err := getCheckedTime(taskID, ownLast)
+		t, err := getCheckedTime(taskID, last(taskID))
 		if err != nil {
 			return Evaluation{}, fmt.Errorf("failed to get checked time for task %s: %w", taskID, err)
 		}
@@ -191,7 +195,7 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 	case len(c.CheckedAfterTask) > 0:
 		dbg.ConditionKind = "after_task"
 		for _, taskID := range c.CheckedAfterTask {
-			t, err := getCheckedTime(taskID, false)
+			t, err := getCheckedTime(taskID, last(taskID))
 			if err != nil {
 				return Evaluation{}, fmt.Errorf("failed to get checked time for task %s: %w", taskID, err)
 			}
@@ -243,7 +247,7 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 	// No score on any of the rule's tasks: the student hasn't taken part in
 	// them yet, so the rule waits instead of applying.
 	if eval.Applies && !rule.PenalizeUnscored && !slices.ContainsFunc(tasks, func(tc TaskCheckDebug) bool { return tc.CheckedAt != nil }) {
-		eval.Applies, eval.IsActive = false, true
+		eval.Applies, eval.IsActive, eval.Unscored = false, true, true
 		dbg.Unscored = true
 	}
 
@@ -264,10 +268,13 @@ func (e *Evaluator) EvaluateForStudent(rule config.ScoreRule, now time.Time, get
 	return eval, nil
 }
 
-// Status returns "applied", "active", or "not_applied"
+// Status returns "applied", "unscored", "active", or "not_applied"
 func (e Evaluation) Status() string {
 	if e.Applies {
 		return "applied"
+	}
+	if e.Unscored {
+		return "unscored"
 	}
 	if e.IsActive {
 		return "active"

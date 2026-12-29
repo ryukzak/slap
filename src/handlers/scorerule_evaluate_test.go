@@ -12,6 +12,7 @@ import (
 // IsActive / Status) for every condition kind, so the evaluation core can be
 // refactored without changing what students see.
 func TestEvaluateForStudent(t *testing.T) {
+	ownLast := map[storage.TaskID]string{"s": config.CheckedAtLastScore}
 	d := time.Date(2026, 5, 5, 0, 0, 0, 0, time.UTC)
 	beforeD := d.Add(-time.Hour)
 	afterD := d.Add(time.Hour)
@@ -166,24 +167,24 @@ func TestEvaluateForStudent(t *testing.T) {
 		{
 			// The student hasn't scored the rule's task yet, so the penalty
 			// waits until they do.
-			name: "after_task: unchecked while a reference is checked -> active",
+			name: "after_task: unchecked while a reference is checked -> unscored",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
 				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v", "w"}}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{"v": tp(beforeD)},
 			wantApply:  false,
 			wantActive: true,
-			wantStatus: "active",
+			wantStatus: "unscored",
 		},
 		{
-			name: "min_checked_before: nothing scored and deadline passed -> active",
+			name: "min_checked_before: nothing scored and deadline passed -> unscored",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"a", "b"}, Effect: -2,
 				Condition: config.Condition{MinCheckedBefore: 1, CheckedBefore: &d}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{},
 			wantApply:  false,
 			wantActive: true,
-			wantStatus: "active",
+			wantStatus: "unscored",
 		},
 		{
 			name: "min_checked_before: nothing scored, penalize_unscored -> applied",
@@ -250,7 +251,7 @@ func TestEvaluateForStudent(t *testing.T) {
 			// after the reference's first score: not finished in time.
 			name: "after_task: own task rescored after a reference -> applied",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
-				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}}},
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, CheckedAt: ownLast}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
 			lastScore:  map[storage.TaskID]*time.Time{"s": tp(afterD), "v": tp(nowAfter)},
@@ -261,7 +262,7 @@ func TestEvaluateForStudent(t *testing.T) {
 		{
 			name: "after_task: own last score within grace of a reference -> not applied",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
-				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, GraceHours: 12}},
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, GraceHours: 12, CheckedAt: ownLast}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
 			lastScore:  map[storage.TaskID]*time.Time{"s": tp(d.Add(11 * time.Hour))},
@@ -272,10 +273,51 @@ func TestEvaluateForStudent(t *testing.T) {
 		{
 			name: "after_task: own last score past grace of a reference -> applied",
 			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
-				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, GraceHours: 12}},
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}, GraceHours: 12, CheckedAt: ownLast}},
 			now:        nowAfter,
 			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
 			lastScore:  map[storage.TaskID]*time.Time{"s": tp(d.Add(13 * time.Hour))},
+			wantApply:  true,
+			wantActive: false,
+			wantStatus: "applied",
+		},
+		{
+			// Without checked_at every task is dated by its first score: the
+			// rescore after the reference doesn't count.
+			name: "after_task: own task by first score by default -> not applied",
+			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"}}},
+			now:        nowAfter,
+			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
+			lastScore:  map[storage.TaskID]*time.Time{"s": tp(afterD)},
+			wantApply:  false,
+			wantActive: false,
+			wantStatus: "not_applied",
+		},
+		{
+			// The reference is first scored before the own task is finished,
+			// but its final (last) score comes after: in time.
+			name: "after_task: reference by last score -> not applied",
+			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"s"}, Effect: -4,
+				Condition: config.Condition{CheckedAfterTask: []storage.TaskID{"v"},
+					CheckedAt: map[storage.TaskID]string{"s": config.CheckedAtLastScore, "v": config.CheckedAtLastScore}}},
+			now:        nowAfter,
+			checked:    map[storage.TaskID]*time.Time{"s": tp(beforeD), "v": tp(d)},
+			lastScore:  map[storage.TaskID]*time.Time{"s": tp(afterD), "v": tp(nowAfter)},
+			wantApply:  false,
+			wantActive: false,
+			wantStatus: "not_applied",
+		},
+		{
+			// Two tasks of one rule dated differently: "a" by its last score
+			// (late), "b" by its first (on time).
+			name: "min_checked_before: one task by last score -> applied",
+			rule: config.ScoreRule{TaskIDs: []storage.TaskID{"a", "b"}, Effect: -1,
+				Condition: config.Condition{MinCheckedBefore: 2, CheckedBefore: &d,
+					CheckedAt: map[storage.TaskID]string{"a": config.CheckedAtLastScore}}},
+			now:        nowAfter,
+			checked:    map[storage.TaskID]*time.Time{"a": tp(beforeD), "b": tp(beforeD)},
+			lastScore:  map[storage.TaskID]*time.Time{"a": tp(afterD), "b": tp(afterD)},
 			wantApply:  true,
 			wantActive: false,
 			wantStatus: "applied",

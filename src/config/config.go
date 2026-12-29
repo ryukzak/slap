@@ -122,7 +122,7 @@ type ScoreRule struct {
 	Effect    int              `yaml:"effect"`
 	// PenalizeUnscored applies the rule even to a student who has no score on
 	// any of its tasks. By default such a student hasn't taken part in the
-	// tasks yet, and the rule waits (active) instead of applying.
+	// tasks yet, and the rule waits (no score yet) instead of applying.
 	PenalizeUnscored bool `yaml:"penalize_unscored,omitempty"`
 }
 
@@ -134,10 +134,22 @@ type Condition struct {
 	CheckedAfterTask []storage.TaskID `yaml:"checked_after_task,omitempty"`
 	// GraceHours moves the checked_after / checked_before deadlines this many
 	// hours later, so work done shortly after a deadline still counts as on
-	// time. In a checked_after_task rule, the rule's tasks may get their last
-	// score up to this many hours after a reference task's first score.
+	// time. In a checked_after_task rule, the rule's tasks may be checked up
+	// to this many hours after a reference task.
 	GraceHours int `yaml:"grace_hours,omitempty"`
+	// CheckedAt picks, per task of this rule (its task_ids or
+	// checked_after_task), the scored teacher review whose submission dates
+	// the task: CheckedAtFirstScore (default for a task not listed) or
+	// CheckedAtLastScore, for a task whose first score is not final (e.g.
+	// raised after the student answers questions).
+	CheckedAt map[storage.TaskID]string `yaml:"checked_at,omitempty"`
 }
+
+// Condition.CheckedAt values.
+const (
+	CheckedAtFirstScore = "first_score"
+	CheckedAtLastScore  = "last_score"
+)
 
 // Task represents a task in the system
 type Task struct {
@@ -160,10 +172,10 @@ type Task struct {
 	// exists and shows on the task page — it just isn't surfaced on the
 	// lesson page until added here. See IsAllowedTag.
 	Tags []string `yaml:"tags,omitempty"`
-	// CheckedAtLastScore makes score rules date this task by its latest scored
-	// teacher review instead of its first one, for a task whose first score
-	// is not final (e.g. raised after the student answers questions).
-	CheckedAtLastScore bool `yaml:"checked_at_last_score,omitempty"`
+	// OldCheckedAtLastScore and OldCheckedAt only catch task keys replaced by
+	// a score rule's checked_at, which would otherwise be ignored silently.
+	OldCheckedAtLastScore *bool  `yaml:"checked_at_last_score,omitempty"`
+	OldCheckedAt          string `yaml:"checked_at,omitempty"`
 }
 
 // Teacher is a user with the teacher role. Tasks is a white list of tasks
@@ -272,6 +284,12 @@ func LoadConfig(filePath string) (*Config, error) {
 		if task.WaitingPeriodHours != nil && *task.WaitingPeriodHours < 0 {
 			return nil, fmt.Errorf("task %s has a negative waiting_period_hours (use 0 to disable)", task.ID)
 		}
+		if task.OldCheckedAtLastScore != nil {
+			return nil, fmt.Errorf("task %s: checked_at_last_score is replaced by checked_at in score rules", task.ID)
+		}
+		if task.OldCheckedAt != "" {
+			return nil, fmt.Errorf("task %s: checked_at is set in score rules, not on a task", task.ID)
+		}
 	}
 
 	if config.CourseStart != nil && config.CourseEnd != nil && !config.CourseStart.Before(*config.CourseEnd) {
@@ -367,6 +385,15 @@ func LoadConfig(filePath string) (*Config, error) {
 
 		if rule.Condition.GraceHours < 0 {
 			return nil, fmt.Errorf("score rule %s: grace_hours cannot be negative", rule.Name)
+		}
+
+		for taskID, at := range rule.Condition.CheckedAt {
+			if !slices.Contains(rule.TaskIDs, taskID) && !slices.Contains(rule.Condition.CheckedAfterTask, taskID) {
+				return nil, fmt.Errorf("score rule %s: checked_at names %s, which is not one of the rule's tasks", rule.Name, taskID)
+			}
+			if at != CheckedAtFirstScore && at != CheckedAtLastScore {
+				return nil, fmt.Errorf("score rule %s: checked_at for %s must be first_score or last_score, got %q", rule.Name, taskID, at)
+			}
 		}
 
 		// No conditions

@@ -62,7 +62,7 @@ tasks:
 | `token_duration_hours` | `24` | Session lifetime. |
 | `lesson_duration_minutes` | `90` | Event length in the lesson `.ics` file. |
 | `lesson_check_window_before_hours` / `_after_hours` | `1` / `6` | Window around a lesson start in which a task-page check by the lesson's teacher still counts for the lesson. `0`/`0` = only lesson-page checks count. |
-| `score_rules` | — | Bonus/penalty rules (`task_ids`, `condition`, `effect`), see `conf/config.yaml`. |
+| `score_rules` | — | Bonus/penalty rules (`task_ids`, `condition`, `effect`, `penalize_unscored`), see `conf/config.yaml`. `condition` may add `grace_hours` and `checked_at` (per task: `first_score` (default) or `last_score`, which scored review dates it). |
 
 Tags: a teacher adds `#tag` / removes `-#tag` in a review text; `#tag` in a student's submission is just text.
 

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -61,7 +63,7 @@ func ScoreRulesDebugHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		at, state := checkedInfo(records, AppConfig.GetTask(taskID), last)
+		at, state := checkedInfo(records, last)
 		stateCache[taskID] = state
 		return at, nil
 	}
@@ -127,9 +129,8 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 	fmt.Fprintf(&b, "score-rule debug for @%s (id %s)\n", resp.Username, resp.UserID)
 	fmt.Fprintf(&b, "now: %s  (timezone: %s)\n", fmtDebugTime(&resp.Now), resp.Timezone)
 	fmt.Fprintf(&b, "checked time = student's submission time of the work that got the task's\n")
-	fmt.Fprintf(&b, "               first score (latest score with checked_at_last_score, and\n")
-	fmt.Fprintf(&b, "               for a checked_after_task rule's own tasks);\n")
-	fmt.Fprintf(&b, "               reviews without a score don't count\n")
+	fmt.Fprintf(&b, "               first score (latest score where the rule's checked_at says\n")
+	fmt.Fprintf(&b, "               last_score); reviews without a score don't count\n")
 	b.WriteString(strings.Repeat("=", 72) + "\n\n")
 
 	for _, rule := range resp.Rules {
@@ -141,6 +142,13 @@ func renderScoreDebugText(resp ScoreRulesDebugResponse) string {
 		b.WriteString("\n")
 		if rule.GraceHours > 0 {
 			fmt.Fprintf(&b, "  grace_hours:    %d (already added to the times expected below)\n", rule.GraceHours)
+		}
+		if len(rule.CheckedAt) > 0 {
+			ids := slices.Sorted(maps.Keys(rule.CheckedAt))
+			b.WriteString("  checked_at:\n")
+			for _, id := range ids {
+				fmt.Fprintf(&b, "    %-31s %s\n", id, rule.CheckedAt[id])
+			}
 		}
 		if rule.CheckedAfter != nil {
 			fmt.Fprintf(&b, "  checked_after:  %s\n", fmtDebugTime(rule.CheckedAfter))

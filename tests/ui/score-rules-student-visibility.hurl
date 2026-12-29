@@ -29,3 +29,11 @@ HTTP 200
 body contains "// score rules"
 body contains "Bonus/Penalty"
 body contains "total effect:"
+body contains "grace"
+body contains "penalized"
+# Every task of a rule shows how the rule dates it: by its first score
+# (default) or, with checked_at: last_score, by its last
+body matches /Lab 2\s*<span class="text-gray-500">· last score<\/span>/
+body matches /Lab 1\s*<span class="text-gray-500">· first score<\/span>/
+# No score yet on a rule's tasks: the rule waits, labelled as such (not "active")
+body contains "no score yet"

@@ -50,11 +50,6 @@ tasks:
     # lesson-tags-allowlist.hurl).
     tags:
       - "approve"
-    # Score rules date a task by the student's submission that got its first
-    # scored teacher review (reviews without a leading score don't count).
-    # Set this to use the latest scored review instead, e.g. when the first
-    # score is raised after the student answers questions.
-    # checked_at_last_score: true
     description: |
       # Basic Data Structures
 
@@ -222,11 +217,15 @@ tasks:
       topics on the lesson page to avoid picking a duplicate.
 
 score_rules:
-  # A task counts as checked once a teacher review gives it a score. A rule
-  # waits (active) while the student has no score on any of its tasks, unless
-  # it sets `penalize_unscored: true`. `grace_hours` under `condition` moves
-  # its checked_after / checked_before deadlines that many hours later (for
-  # checked_after_task: how late the rule's task may still be finished).
+  # A task counts as checked once a teacher review gives it a score, dated by
+  # the student's submission that got its first score. `checked_at` under
+  # `condition` dates listed tasks by their last score instead (`last_score`),
+  # e.g. when the first score is raised after the student answers questions.
+  # A rule waits (no score yet) while the student has no score on any of its
+  # tasks, unless it sets `penalize_unscored: true`. `grace_hours` under
+  # `condition` moves its checked_after / checked_before deadlines that many
+  # hours later (for checked_after_task: how late the rule's task may still be
+  # finished).
 
   # Tiered deadline — use non-overlapping ranges.
   - name: "Lab 1 soft deadline"
@@ -273,10 +272,12 @@ score_rules:
     effect: -2
     penalize_unscored: true # also students with no scored task
 
-  # Task checked after any listed task → penalty: the task's last score is
-  # compared with the listed tasks' first score.
+  # Task checked after any listed task → penalty. Lab 2 counts as done at its
+  # last score, Labs 3-4 at their first.
   - name: "Lab 2 before Labs 3-4"
     task_ids: ["task2"]
     condition:
       checked_after_task: ["task3", "task4"]
+      checked_at:
+        "task2": last_score
     effect: -4

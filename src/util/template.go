@@ -8,26 +8,34 @@ import (
 	"time"
 )
 
-// scoreRe matches a leading integer. Besides "-", the minus may be an en dash
-// or a minus sign, which phones and editors often substitute for a hyphen.
-var scoreRe = regexp.MustCompile(`^[-\x{2013}\x{2212}]?\d+`)
+// scoreRe matches a leading integer (group 1) followed by whitespace or the
+// end of the text, so a numbered list ("1. fix", "1) fix") or "0x00" is not a
+// score. Besides "-", the minus may be an en dash or a minus sign, which
+// phones and editors often substitute for a hyphen.
+var scoreRe = regexp.MustCompile(`^([-\x{2013}\x{2212}]?\d+)(?:\s|$)`)
 
 var minusReplacer = strings.NewReplacer("\u2013", "-", "\u2212", "-")
 
 // ExtractScore returns the leading integer from s, sign included (e.g.
 // "10 good" → "10", "-1 late" → "-1", "–1 late" → "-1"), or "" if s doesn't
-// start with one. The sign is always returned as an ASCII "-".
+// start with one followed by whitespace or the end ("1. fix" → ""). The sign
+// is always returned as an ASCII "-".
 func ExtractScore(s string) string {
-	return minusReplacer.Replace(scoreRe.FindString(strings.TrimSpace(s)))
+	m := scoreRe.FindStringSubmatch(strings.TrimSpace(s))
+	if m == nil {
+		return ""
+	}
+	return minusReplacer.Replace(m[1])
 }
 
-// BoldScore wraps a leading integer in <strong> if present, returning safe HTML.
+// BoldScore wraps a leading score (see ExtractScore) in <strong> if present,
+// returning safe HTML.
 func BoldScore(s string) string {
-	loc := scoreRe.FindStringIndex(strings.TrimSpace(s))
+	loc := scoreRe.FindStringSubmatchIndex(strings.TrimSpace(s))
 	if loc == nil {
 		return html.EscapeString(s)
 	}
-	return "<strong>" + s[:loc[1]] + "</strong>" + html.EscapeString(s[loc[1]:])
+	return "<strong>" + s[:loc[3]] + "</strong>" + html.EscapeString(s[loc[3]:])
 }
 
 const newlineSeparator = " ↵ "
