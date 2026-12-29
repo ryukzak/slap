@@ -201,6 +201,9 @@ test-hurl:
 		--variable student_id=$$(date +%s)60 \
 		tests/ui/header-nav.hurl
 	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)70 \
+		tests/ui/header-paths.hurl
+	hurl --test $(HURL_VARS) \
 		--variable student_id=$$(date +%s)61 \
 		tests/ui/lesson-record-score.hurl
 	hurl --test $(HURL_VARS) \

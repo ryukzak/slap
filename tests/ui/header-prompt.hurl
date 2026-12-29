@@ -35,7 +35,7 @@ Cookie: user_data={{teacher_token}}
 HTTP 200
 [Asserts]
 body contains "class=\"slap-prompt"
-body contains ">/dashboard</span>"
+body contains "<span class=\"text-blue-300\">~</span>"
 body not contains "hidden sm:inline\">·</span>"
 
 # Step 3: Teacher user line: username, `#` prompt char, roles

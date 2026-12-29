@@ -516,9 +516,11 @@ func LessonDetailHandler(w http.ResponseWriter, r *http.Request) {
 
 	if user == nil {
 		renderPage(w, r, "templates/lesson_preview.html", struct {
-			Lesson *storage.Lesson
+			Lesson          *storage.Lesson
+			LessonLocalTime time.Time
 		}{
-			Lesson: lesson,
+			Lesson:          lesson,
+			LessonLocalTime: lesson.DateTime.In(PrimaryLoc),
 		})
 		return
 	}

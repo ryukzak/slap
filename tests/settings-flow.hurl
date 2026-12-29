@@ -125,4 +125,4 @@ Cookie: user_data={{fresh_token}}
 
 HTTP 200
 [Asserts]
-body contains ">/dashboard</span>"
+body contains "<span class=\"text-blue-300\">~</span>"

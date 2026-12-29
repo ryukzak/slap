@@ -4,13 +4,16 @@
 <a class="text-blue-300 hover:text-white" href="/user/{{.TeacherID}}">~</a>
 {{ else if .SessionIsTeacher }}
 <a class="text-blue-300 hover:text-white whitespace-nowrap"
-   href="/user/{{.TeacherID}}">/@{{.Lesson.TeacherName}}</a>
+   href="/user/{{.TeacherID}}">~{{.TeacherID}}</a>
 {{ else }}
-<span class="text-blue-300 whitespace-nowrap">/@{{.Lesson.TeacherName}}</span>
+<span class="text-blue-300 whitespace-nowrap">~{{.TeacherID}}</span>
 {{ end }}
 {{end}}
 {{define "header"}}
-<span class="text-blue-300">/lesson:&nbsp;{{ formatDateTime .Lesson.DateTime }}</span>
+<span class="text-blue-300" title="{{ formatDateTime .Lesson.DateTime }}">/{{ .LessonLocalTime.Format "2006-01-02_15:04" }}</span>
+{{ if ne .TeacherID .SessionUserID }}
+<span class="text-gray-500 pl-2 whitespace-nowrap">{{.Lesson.TeacherName}}</span>
+{{ end }}
 {{end}}
 {{define "footer_nav"}}
 {{ if eq .Lesson.TeacherID .SessionUserID }}
