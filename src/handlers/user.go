@@ -440,7 +440,7 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return nil, err
 			}
-			at, _ := checkedInfo(records, AppConfig.GetTask(taskID), last)
+			at, _ := checkedInfo(records, last)
 			return at, nil
 		}
 
@@ -477,10 +477,8 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 
 	taskTitles := make(map[storage.TaskID]string)
-	lastScoreTasks := make(map[storage.TaskID]bool)
 	for _, task := range AppConfig.Tasks {
 		taskTitles[task.ID] = task.Title
-		lastScoreTasks[task.ID] = task.CheckedAt == config.CheckedAtLastScore
 	}
 
 	var checkedTasks []CheckedTaskEntry
@@ -523,7 +521,6 @@ func UserInfoHandler(w http.ResponseWriter, r *http.Request) {
 		ScoreRules:               rulesWithStatus,
 		TotalEffect:              totalEffect,
 		TaskTitles:               taskTitles,
-		LastScoreTasks:           lastScoreTasks,
 		Notes:                    dbUser.Notes,
 		CheckedTasks:             checkedTasks,
 		CheckedTask:              checkedTask,
@@ -1211,7 +1208,7 @@ func calculateStudentTotalEffectWithRecords(allRecords map[storage.TaskID][]stor
 		if !ok {
 			return nil, nil
 		}
-		at, _ := checkedInfo(records, AppConfig.GetTask(taskID), last)
+		at, _ := checkedInfo(records, last)
 		return at, nil
 	}
 

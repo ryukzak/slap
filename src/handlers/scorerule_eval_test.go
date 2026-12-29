@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ryukzak/slap/src/config"
 	"github.com/ryukzak/slap/src/storage"
 )
 
@@ -34,12 +33,10 @@ func TestCheckedInfo(t *testing.T) {
 	t1 := t0.Add(24 * time.Hour)
 	t2 := t1.Add(24 * time.Hour)
 	t3 := t2.Add(24 * time.Hour)
-	lastScore := &config.Task{CheckedAt: config.CheckedAtLastScore}
 
 	tests := []struct {
 		name      string
 		records   []storage.TaskRecord // newest-first
-		task      *config.Task
 		last      bool
 		wantAt    *time.Time
 		wantState string
@@ -105,22 +102,11 @@ func TestCheckedInfo(t *testing.T) {
 			wantState: "first score",
 		},
 		{
-			name: "checked_at: last_score uses the latest scored review",
-			records: []storage.TaskRecord{
-				recAt(storage.ReviewedRecord, "teacher", "s", "answer the questions", t3, t2),
-				recAt(storage.ReviewedRecord, "teacher", "s", "30", t3, t2),
-				rec(storage.SubmitRecord, "s", "s", "better work", t2),
-				recAt(storage.ReviewedRecord, "teacher", "s", "20", t1, t0),
-				rec(storage.SubmitRecord, "s", "s", "work", t0),
-			},
-			task:      lastScore,
-			wantAt:    &t2,
-			wantState: "last score",
-		},
-		{
-			// A checked_after_task rule asks for its own tasks' latest score.
+			// A rule's checked_at: last_score asks for the latest score; an
+			// unscored review after it doesn't count.
 			name: "last asks for the latest scored review",
 			records: []storage.TaskRecord{
+				recAt(storage.ReviewedRecord, "teacher", "s", "answer the questions", t3, t2),
 				recAt(storage.ReviewedRecord, "teacher", "s", "10", t3, t2),
 				rec(storage.SubmitRecord, "s", "s", "better work", t2),
 				recAt(storage.ReviewedRecord, "teacher", "s", "8", t1, t0),
@@ -153,7 +139,7 @@ func TestCheckedInfo(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			at, state := checkedInfo(tt.records, tt.task, tt.last)
+			at, state := checkedInfo(tt.records, tt.last)
 			if tt.wantAt == nil {
 				if at != nil {
 					t.Errorf("checked time = %v, want nil", at)

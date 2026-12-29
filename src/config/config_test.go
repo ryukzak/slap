@@ -333,7 +333,6 @@ tasks:
     title: "Lab 1"
   - id: "lab4"
     title: "Lab 4"
-    checked_at: last_score
 score_rules:
   - name: "Lab 1 late"
     task_ids: ["lab1"]
@@ -343,6 +342,14 @@ score_rules:
       grace_hours: 24
     effect: -2
     penalize_unscored: true
+  - name: "Lab 1 before Lab 4"
+    task_ids: ["lab1"]
+    condition:
+      checked_after_task: ["lab4"]
+      checked_at:
+        "lab1": last_score
+        "lab4": first_score
+    effect: -1
 `)
 	cfg, err := LoadConfig(path)
 	if err != nil {
@@ -352,28 +359,42 @@ score_rules:
 	if rule.Condition.GraceHours != 24 || !rule.PenalizeUnscored {
 		t.Errorf("grace_hours = %d, penalize_unscored = %v; want 24, true", rule.Condition.GraceHours, rule.PenalizeUnscored)
 	}
-	if got := cfg.GetTask("lab1").CheckedAt; got != CheckedAtFirstScore {
-		t.Errorf("lab1 checked_at = %q, want %q (default)", got, CheckedAtFirstScore)
+	if got := cfg.ScoreRules[0].Condition.CheckedAt; len(got) != 0 {
+		t.Errorf("rule 0 checked_at = %v, want empty (first score)", got)
 	}
-	if got := cfg.GetTask("lab4").CheckedAt; got != CheckedAtLastScore {
-		t.Errorf("lab4 checked_at = %q, want %q", got, CheckedAtLastScore)
+	got := cfg.ScoreRules[1].Condition.CheckedAt
+	if got["lab1"] != CheckedAtLastScore || got["lab4"] != CheckedAtFirstScore {
+		t.Errorf("rule 1 checked_at = %v, want lab1: last_score, lab4: first_score", got)
 	}
 }
 
 func TestLoadConfig_CheckedAtRejected(t *testing.T) {
 	tests := []struct {
-		name, option, wantErr string
+		name, task, checkedAt, wantErr string
 	}{
-		{"unknown value", "checked_at: best_score", `checked_at must be first_score or last_score`},
-		{"old key", "checked_at_last_score: true", "checked_at_last_score is replaced by checked_at: last_score"},
+		{"unknown value", "", `"lab1": best_score`, `checked_at for lab1 must be first_score or last_score`},
+		{"task not in rule", "", `"lab2": last_score`, `checked_at names lab2, which is not one of the rule's tasks`},
+		{"old task key", "\n    checked_at_last_score: true", `"lab1": first_score`, "checked_at_last_score is replaced by checked_at in score rules"},
+		{"task-level checked_at", "\n    checked_at: last_score", `"lab1": first_score`, "checked_at is set in score rules"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			path := writeTempConfig(t, `
 tasks:
+  - id: "lab1"
+    title: "Lab 1"`+tt.task+`
+  - id: "lab2"
+    title: "Lab 2"
   - id: "lab4"
     title: "Lab 4"
-    `+tt.option+`
+score_rules:
+  - name: "Lab 1 before Lab 4"
+    task_ids: ["lab1"]
+    condition:
+      checked_after_task: ["lab4"]
+      checked_at:
+        `+tt.checkedAt+`
+    effect: -1
 `)
 			_, err := LoadConfig(path)
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
