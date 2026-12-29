@@ -175,6 +175,10 @@ run_test tests/ui/lesson-sort-modes.hurl \
     --variable "student_id=${TIMESTAMP}33" \
     --variable "teacher_id=$TEACHER_ID"
 
+run_test tests/ui/lesson-record-sort-date.hurl \
+    --variable "student_id=${TIMESTAMP}69" \
+    --variable "teacher_id=$TEACHER_ID"
+
 run_test tests/ui/tag-detail-filters.hurl \
     --variable "student_id=${TIMESTAMP}34" \
     --variable "teacher_id=$TEACHER_ID"

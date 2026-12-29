@@ -117,6 +117,9 @@ test-hurl:
 		--variable student_id=$$(date +%s)33 \
 		tests/ui/lesson-sort-modes.hurl
 	hurl --test $(HURL_VARS) \
+		--variable student_id=$$(date +%s)69 \
+		tests/ui/lesson-record-sort-date.hurl
+	hurl --test $(HURL_VARS) \
 		--variable student_id=$$(date +%s)34 \
 		tests/ui/tag-detail-filters.hurl
 	hurl --test $(HURL_VARS) \
